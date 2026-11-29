@@ -526,3 +526,111 @@ body.dark .search-input{background:var(--dk2)}
   }
   .buy-table td.nm .tag{font-size:.54rem}
 }
+
+/* ================================================================
+ * 폰 우선 정리 — 390px 실측 후 (2026-11-29)
+ *   1) 내비게이션 중복 제거: 폰은 하단 바, 641px 이상은 상단 탭
+ *   2) 히어로 축소 (첫 콘텐츠가 화면 41% 아래에서 시작하던 것)
+ *   3) 상태바 span 간격 (글자가 붙어 나옴)
+ *   4) 시장 요약 문구 잘림 (폭 205px 에 257px 필요)
+ *   5) 표 글자 크기, 6) 가로 스크롤, 7) 터치 타겟
+ * 뒤에 쌓아야 앞의 규칙을 이긴다 (같은 우선순위면 나중 것이 적용된다).
+ * ================================================================ */
+
+/* 1) 내비게이션 — 한 화면에 한 벌만 */
+body{padding-bottom:0}
+@media (min-width:641px){ .nav{display:none} }
+@media (max-width:640px){
+  .tabs{display:none}
+  body{padding-bottom:76px}
+}
+.nav button::before{opacity:0}          /* 아이콘 자리 점은 활성 항목에만 */
+.nav button.on::before{opacity:1}
+
+/* 3) 상태바 — span 사이가 붙어 "S&P500갱신", "KST정상" 으로 나왔다 */
+#data-status{display:flex;gap:4px 10px;flex-wrap:wrap}
+
+/* 4) 시장 요약 — 한 줄 ellipsis 가 "-6....." 처럼 숫자를 잘랐다 */
+.ms-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;white-space:normal;line-height:1.45}
+
+/* 2) 히어로 — 폰에서 197px → 약 110px */
+@media (max-width:640px){
+  .hero{padding:14px 16px 15px}
+  .hero .kicker{display:none}
+  .hero .regime-line{margin-bottom:6px;padding:3px 10px;font-size:.72rem}
+  .hero h2{font-size:1.15rem;margin-bottom:5px}
+  .hero p{font-size:.75rem;line-height:1.5}
+}
+
+/* 5) 매수 표 글자 — 셀 10.2px, 헤더 9.3px 는 읽기 어렵다.
+   rem 은 폰에서 작게 떨어져서 px 로 고정한다 (id 선택자로 확실히 이긴다). */
+@media (max-width:640px){
+  #buy-table th,#buy-table td{font-size:11.5px;padding:5px 3px}
+  #buy-table th{font-size:10.5px}
+  #buy-table td.nm .c,#buy-table td.nm .mute{font-size:11px}
+  #buy-table .sc-sub{font-size:9.5px}
+  #buy-table .scv{font-size:15px}
+  /* 헤더 축약은 축약 라벨이 있는 열에만 적용한다.
+     (종목·점수 열은 축약이 없어 헤더가 비어 있었다) */
+  .buy-table th.has-short .lbl-full{display:none}
+  .buy-table th:not(.has-short) .lbl-full{display:inline}
+}
+
+/* 6) 전체 목록 — 11열 680px 를 356px 에서 밀어 보던 것.
+   폰에서는 7열로 줄이고 가로 스크롤을 없앤다.
+   숨김: 카테고리(2) 200일선(7) 1년(8) 이력(9) */
+@media (max-width:640px){
+  #all-table{min-width:0;font-size:10.5px;table-layout:fixed;width:100%}
+  /* 헤더가 nowrap 이라 "저점대비" 같은 라벨이 열 폭을 밀어냈다. 폰에서는 두 줄 허용. */
+  #all-table th{white-space:normal;font-size:9px;line-height:1.2;padding:4px 1px}
+  #all-table td{padding:4px 1px}
+  #all-table th:nth-child(2),#all-table td:nth-child(2),
+  #all-table th:nth-child(7),#all-table td:nth-child(7),
+  #all-table th:nth-child(8),#all-table td:nth-child(8),
+  #all-table th:nth-child(9),#all-table td:nth-child(9){display:none}
+  #all-table.mkt-us th:first-child,#all-table.mkt-us td:first-child{width:76px;min-width:76px;max-width:76px}
+  #all-table.mkt-kr th:first-child,#all-table.mkt-kr td:first-child{width:84px;min-width:84px;max-width:84px}
+  #all-table th:last-child,#all-table td:last-child{width:32px}
+  #all-table tbody td:first-child{flex-wrap:wrap}
+  /* 보유 버튼은 폰에서 아이콘만 — "+ 보유" 글자가 열 폭을 밀어냈다.
+     aria-pressed 는 그대로라 스크린리더는 상태를 읽는다. */
+  #all-table .pf-add{width:30px;min-height:30px;padding:0;font-size:0}
+  #all-table .pf-add::after{content:"+";font-size:15px;line-height:1}
+  #all-table .pf-add.on::after{content:"✓"}
+}
+
+/* 6) 검증 — 표 4개가 520~699px 라 전부 옆으로 밀어야 했다.
+   폰에서는 비교에 덜 쓰는 열을 뺀다. */
+@media (max-width:640px){
+  #bt-table,#tf-table,#rg-table,#bt-reasons,#score-table,#depth-table,#depth-yearly,#depth-caps{
+    min-width:0;font-size:10.5px}
+  /* td 기본값이 nowrap 이라 구성 이름이 표를 밀어낸다. 폰에서는 줄바꿈을 허용한다. */
+  #bt-table th,#bt-table td,#tf-table th,#tf-table td,#rg-table th,#rg-table td,
+  #bt-reasons th,#bt-reasons td,#score-table th,#score-table td,
+  #depth-table th,#depth-table td,#depth-yearly th,#depth-yearly td,#depth-caps th,#depth-caps td{
+    padding:5px 3px;white-space:normal}
+  /* bt-table: 구성|거래|평균|승률|알파|포트폴리오|연평균|MDD|SPY|투자비중 */
+  #bt-table th:nth-child(6),#bt-table td:nth-child(6),
+  #bt-table th:nth-child(9),#bt-table td:nth-child(9),
+  #bt-table th:nth-child(10),#bt-table td:nth-child(10){display:none}
+  /* tf-table, rg-table: 투자비중(9), MDD(8) 제외 */
+  #tf-table th:nth-child(9),#tf-table td:nth-child(9),
+  #rg-table th:nth-child(9),#rg-table td:nth-child(9),
+  #tf-table th:nth-child(8),#tf-table td:nth-child(8),
+  #rg-table th:nth-child(8),#rg-table td:nth-child(8){display:none}
+  /* 검증 탭의 나머지 표도 520px 기본 폭을 풀고 줄바꿈을 허용한다 */
+  #tab-verify table{min-width:0}
+  #tab-verify th,#tab-verify td{padding:5px 3px;white-space:normal;font-size:10.5px}
+  /* depth-table: 구간|n|평균|중앙|승률|알파|전반|후반|종목집중 → 전반·후반(7,8) 제외 */
+  #depth-table th:nth-child(7),#depth-table td:nth-child(7),
+  #depth-table th:nth-child(8),#depth-table td:nth-child(8){display:none}
+}
+
+/* 7) 터치 타겟 — 26x26, 43x23, 23px 높이 링크 */
+@media (max-width:640px){
+  .buy-table .pf-add{width:34px;height:34px;font-size:.94rem}
+  .buy-table td:last-child{padding:3px 1px}
+  .pf-add{min-height:32px;padding:6px 10px}
+  .link-btn{padding:9px 0;font-size:.8rem}
+}

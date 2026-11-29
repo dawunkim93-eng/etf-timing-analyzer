@@ -798,7 +798,8 @@ function renderBuy(etfs) {
   // 헤더
   const head = `<thead><tr>${BUY_COLS.map(
     (c) =>
-      `<th class="col-${c.k} ${c.hide || ''}"><span class="lbl-full">${c.label}</span>` +
+      `<th class="col-${c.k} ${c.short ? 'has-short' : ''} ${c.hide || ''}">` +
+      `<span class="lbl-full">${c.label}</span>` +
       `${c.short ? `<span class="lbl-short">${c.short}</span>` : ''}</th>`
   ).join('')}</tr></thead>`;
 
