@@ -158,15 +158,18 @@ def load_kr_etf_cache(refresh: bool) -> dict[str, list[dict]]:
             quote = (res.get("indicators", {}).get("quote") or [{}])[0]
             closes = quote.get("close") or []
             lows = quote.get("low") or []
+            highs = quote.get("high") or []
             out = []
             for i, st in enumerate(stamps):
                 c = closes[i] if i < len(closes) else None
                 lo = lows[i] if i < len(lows) else None
+                hi = highs[i] if i < len(highs) else None
                 if c is None or lo is None:
                     continue
                 out.append({
                     "d": dt.datetime.fromtimestamp(st, tz=dt.timezone.utc).strftime("%Y-%m-%d"),
                     "c": float(c), "lo": float(lo),
+                    "hi": float(hi) if hi is not None else float(c),
                 })
             return (code, out) if len(out) > 300 else None
         except Exception:  # noqa: BLE001

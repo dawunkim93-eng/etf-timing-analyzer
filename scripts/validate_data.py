@@ -43,8 +43,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 KST = timezone(timedelta(hours=9))
 
-# 데이터가 이 시간보다 오래되면 경고 (장외 2시간 갱신 주기이므로 넉넉히 잡는다)
-STALE_HOURS = 12
+# 데이터가 이 시간보다 오래되면 경고. 갱신은 하루 1회이므로
+# 24시간 + 한 번 걸러도 정상 범위로 보이게 30시간을 넘길 때만 경고한다.
+STALE_HOURS = 30
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -171,12 +172,13 @@ def validate_market(market: str) -> None:
             err(f"{w}: ticker 중복")
         seen.add(code)
 
-        for key in ("name", "category", "theme", "price", "low_52w", "high_52w",
-                    "from_low_pct", "rsi", "ma200", "signal"):
+        for key in ("name", "category", "theme", "price", "change_pct",
+                    "low_52w", "high_52w", "from_low_pct", "rsi", "ma200", "signal"):
             if key not in e:
                 err(f"{w}: 필드 '{key}' 없음")
 
         check_number(e.get("price"), "price", w, lo=0)
+        check_number(e.get("change_pct"), "change_pct", w, lo=-100, hi=100)
         check_number(e.get("low_52w"), "low_52w", w, lo=0)
         check_number(e.get("high_52w"), "high_52w", w, lo=0)
         check_number(e.get("from_low_pct"), "from_low_pct", w, lo=-100, hi=1000)
@@ -298,10 +300,107 @@ def validate_market(market: str) -> None:
           f"regime_pass {sum(1 for e in etfs if (e.get('signal') or {}).get('regime_pass'))}")
 
 
+def validate_derived() -> None:
+    """상세 화면용 파생 데이터 — analog / series / relations."""
+    # --- 닮은 과거 ---
+    analog_path = DATA_DIR / "analog.json"
+    if not analog_path.exists():
+        err("analog.json 없음 — scripts/analog.py 를 실행하세요")
+    else:
+        try:
+            analog = json.loads(analog_path.read_text(encoding="utf-8"))
+            horizons = [str(h) for h in analog.get("horizons") or []]
+            for market in ("us", "kr"):
+                block = (analog.get("markets") or {}).get(market) or {}
+                by_code = block.get("by_code") or {}
+                etfs = (data_cache.get(market) or {}).get("etfs") or []
+                if len(by_code) < len(etfs) * 0.8:
+                    warn(f"analog.json {market.upper()}: {len(by_code)}종목 — 정의 {len(etfs)}종목의 80% 미만")
+                for code, rec in by_code.items():
+                    if not rec.get("available"):
+                        continue
+                    w = f"analog.json:{market}:{code}"
+                    if not rec.get("as_of"):
+                        err(f"{w}: as_of 없음")
+                    stats = rec.get("stats") or {}
+                    for h in horizons:
+                        s = stats.get(h)
+                        if not isinstance(s, dict):
+                            err(f"{w}: stats[{h}] 없음")
+                            continue
+                        n = s.get("n")
+                        if not isinstance(n, int) or n < 0:
+                            err(f"{w}: stats[{h}].n 이상 ({n!r})")
+                        wp = s.get("win_pct")
+                        if wp is not None and not (0 <= wp <= 100):
+                            err(f"{w}: stats[{h}].win_pct 범위 밖 ({wp!r})")
+            print("  ANALOG: 검사 완료")
+        except Exception as exc:  # noqa: BLE001
+            err(f"analog.json: 파싱 실패 ({exc})")
+
+    # --- 주봉 시계열 ---
+    for market in ("us", "kr"):
+        path = DATA_DIR / f"series_{market}.json"
+        if not path.exists():
+            err(f"{path.name} 없음 — scripts/series.py 를 실행하세요")
+            continue
+        try:
+            series = json.loads(path.read_text(encoding="utf-8"))
+            by_code = series.get("by_code") or {}
+            for code, rec in by_code.items():
+                w = f"{path.name}:{code}"
+                dates = rec.get("d") or []
+                closes = rec.get("c") or []
+                lows = rec.get("lo") or []
+                highs = rec.get("hi") or []
+                n = len(dates)
+                if n < 2:
+                    err(f"{w}: 주봉 데이터 부족")
+                    continue
+                if not (len(closes) == len(lows) == len(highs) == n):
+                    err(f"{w}: d/c/lo/hi 길이 불일치")
+                    continue
+                if dates != sorted(dates):
+                    err(f"{w}: 날짜가 정렬되지 않음")
+                for i in range(n):
+                    lo, c, hi = lows[i], closes[i], highs[i]
+                    if not (lo <= c <= hi):
+                        err(f"{w}: {dates[i]} 저가({lo}) ≤ 종가({c}) ≤ 고가({hi}) 위반")
+                        break
+            print(f"  SERIES {market.upper()}: {len(by_code)}종목 검사 완료")
+        except Exception as exc:  # noqa: BLE001
+            err(f"{path.name}: 파싱 실패 ({exc})")
+
+    # --- 관계 ---
+    rel_path = DATA_DIR / "relations.json"
+    if not rel_path.exists():
+        err("relations.json 없음 — scripts/relations.py 를 실행하세요")
+    else:
+        try:
+            rel = json.loads(rel_path.read_text(encoding="utf-8"))
+            for market in ("us", "kr"):
+                by_code = ((rel.get("markets") or {}).get(market) or {}).get("by_code") or {}
+                for code, rec in by_code.items():
+                    w = f"relations.json:{market}:{code}"
+                    peers = rec.get("peers")
+                    if not isinstance(peers, list):
+                        err(f"{w}: peers 가 리스트가 아님")
+                        continue
+                    for p in peers:
+                        corr = p.get("corr")
+                        if not isinstance(corr, (int, float)) or not (-1 <= corr <= 1):
+                            err(f"{w}: 상관계수 범위 밖 ({corr!r})")
+                            break
+            print("  RELATIONS: 검사 완료")
+        except Exception as exc:  # noqa: BLE001
+            err(f"relations.json: 파싱 실패 ({exc})")
+
+
 def main() -> None:
     print("데이터 무결성 검사")
     for market in ("us", "kr"):
         validate_market(market)
+    validate_derived()
 
     # Fear & Greed — 외부 API 의존이라 실패해도 검증 실패로 만들지 않는다.
     for market in ("us", "kr"):

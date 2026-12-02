@@ -306,18 +306,40 @@ DEPTH_LOW_SAMPLE = 500
 
 
 ```
-매수 타이밍  — 신호만 (상단에 시장 요약 배지 → 시장 탭 이동)
-익절 타이밍  — 익절/손절 기준 + 보유 종목 상태
+한눈에        — 편집형 관심종목 · 국면·공포탐욕 · 오늘 신호 · 보유 익절 점검
+신호          — 매수 타이밍 / 익절 타이밍 (서브탭)
+탐색          — 전체 목록 70(미국)/67(한국)종목 · 검색·필터·정렬
 시장          — 참고자료. 국면 · 공포·탐욕 · 벤치마크 · 공포지수↔신호 요약
-전체 목록     — 70(미국)/50(한국)종목
-검증          — 모든 백테스트 결과
-설명서        — 규칙 · 계산 방법 · 한계
+더보기        — 검증 · 설명서 · 데이터 출처/백업
+종목 상세     — 위치 · 닮은 과거 · 차트 · 관계 · 내 기록
 ```
 
-★ **매수 탭에 시장 맥락을 섞지 않는다.** 신호와 맥락은 별개다.
-  매수 탭엔 1줄 요약 배지만 두고, 상세는 시장 탭으로 보낸다.
+★ **한눈에는 요약, 신호는 판단, 시장은 맥락.** 서로 섞지 않는다.
+★ 해시 라우터: `#/home`, `#/signals?market=us&sub=buy`, `#/explore`,
+  `#/market`, `#/more?sub=verify`, `#/etf/us/SPY/position`.
+  라우터는 `js/app.js` 에 있고, 화면 조각은 `js/render-*.js` · `js/home.js` ·
+  `js/detail.js` 가 맡는다. **새 화면을 추가하면 `VIEWS` 와 `routeHash()` 도 고친다.**
+★ 상세 탭 전환은 `history.replaceState()` 로 처리한다 — 탭마다 히스토리가
+  쌓이면 뒤로가기가 목록이 아니라 이전 탭으로 가서 답답하다.
 ★ `renderFearGreedSummary()` 는 `data/feargreed.json` 이 **나중에** 로드된다.
-  `loadBacktest()` 가 끝난 뒤에 다시 호출해야 빈 상태로 남지 않는다.
+  `ensureAnalytics()` 가 끝난 뒤 `triggerRender()` 로 다시 그린다.
+★ 첫 화면(한눈에)은 `etf_*.json` 만 받는다. backtest/depth/score/feargreed 는
+  신호·시장·더보기 탭에 들어갈 때 `ensureAnalytics()` 가 지연 로드한다.
+  상세의 analog/series/relations 도 그 탭을 열 때만 받는다.
+
+## 상세 화면 데이터
+
+| 파일 | 생성 | 내용 |
+|---|---|---|
+| `data/analog.json` | `scripts/analog.py` | 현재 상태(낙폭·RSI·MA200)와 같은 과거의 21/63/126일 후 분포 |
+| `data/series_us.json` / `series_kr.json` | `scripts/series.py` | 10년 주봉 종가·고저·MA50/200·RSI |
+| `data/relations.json` | `scripts/relations.py` | 최근 3년 일간 수익률 상관 상위 peer |
+
+★ analog 는 **미래 정보를 특징으로 쓰지 않는다.** t 시점 특징 → t+1부터 수익률.
+★ 종목별 표본이 `MIN_N` 미만이면 유니버스 통계로 fallback 하고 `fallback`
+  필드에 표시한다. 표본을 지우지 않는다.
+★ 63일 창이 겹치므로 n 은 독립 표본 수가 아니다. caveat 를 화면에 남긴다.
+★ 시가(open)는 10년 캐시에 없다. 캔들을 지어내지 않고 종가+고저+MA 를 그린다.
 
 ## 포트폴리오 저장
 
@@ -373,7 +395,8 @@ DEPTH_LOW_SAMPLE = 500
 ```bash
 python scripts/fetch_etf.py all
 python scripts/validate_data.py
-python scripts/backtest.py --refresh   # 백테스트 + 낙폭 + 공포지수(미국·한국) 분석을 함께 돌린다
+python scripts/backtest.py --refresh   # 백테스트 + 낙폭 + 점수 + 닮은 과거 + 차트 + 관계 + 공포지수
+python scripts/cache_bust.py           # js/*.js · styles.css 해시 갱신
 ```
 
 `validate_data.py` 가 실패하면 배포하지 않는다. 신호 플래그가 원시값과
@@ -381,14 +404,20 @@ python scripts/backtest.py --refresh   # 백테스트 + 낙폭 + 공포지수(�
 
 ## 배포
 
-- `main` 에 push → Pages 자동 재배포 (`.github/workflows/deploy-pages.yml`)
-- 데이터는 30분 주기 cron 이 갱신 (`update-data.yml`)
+- `main` 에 push → GitHub Pages 가 자동 재배포 (저장소 Pages 설정: main / root)
+- 데이터는 하루 1회(22:10 UTC) cron 이 갱신 (`update-data.yml`)
+- `index.html` 의 스크립트 버전은 `cache_bust.py` 가 내용 해시로 바꾼다
 
 ## 도움 되는 명령
 
 ```bash
 # 백테스트 결과만 다시 보기
 python scripts/backtest.py
+
+# 상세 화면 데이터만 다시 만들기
+python scripts/analog.py
+python scripts/series.py
+python scripts/relations.py
 
 # 특정 시장만 수집
 python scripts/fetch_etf.py kr

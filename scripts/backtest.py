@@ -656,6 +656,33 @@ def main() -> None:
     except Exception as exc:  # noqa: BLE001
         print(f"  ! 한국 공포·탐욕 분석 실패 (나머지 결과는 정상): {exc}")
 
+    # 종목별 '닮은 과거' — ETF 상세 탭이 쓴다
+    try:
+        from analog import main as analog_main
+
+        print("\n  닮은 과거 분석…")
+        analog_main()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! 닮은 과거 분석 실패 (나머지 결과는 정상): {exc}")
+
+    # 주봉 시계열 (상세 차트) — 10년 캐시에서 바로 만든다
+    try:
+        from series import main as series_main
+
+        print("\n  주봉 시계열 생성…")
+        series_main()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! 주봉 시계열 실패 (나머지 결과는 정상): {exc}")
+
+    # 종목 간 관계 — 상세 '관계' 탭이 쓴다
+    try:
+        from relations import main as relations_main
+
+        print("\n  종목 관계 계산…")
+        relations_main()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! 종목 관계 계산 실패 (나머지 결과는 정상): {exc}")
+
 
 if __name__ == "__main__":
     main()

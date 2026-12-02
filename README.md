@@ -3,8 +3,8 @@
 **https://dawunkim93-eng.github.io/etf-timing-analyzer/**
 
 "사람들한테 인기가 식은 섹터·지수를 사는 타이밍"을 찾는 도구.
-미국 40종목 · 한국 30종목의 주요 ETF를 52주 최저가 대비 위치와 RSI로 필터링하고,
-익절·손절 타이밍까지 보여준다.
+미국 70종목 · 한국 67종목의 주요 ETF를 52주 최저가 대비 위치와 RSI로 필터링하고,
+익절·손절 타이밍과 종목별 '닮은 과거' 통계까지 보여준다.
 
 ---
 
@@ -12,25 +12,27 @@
 
 | 탭 | 내용 |
 |---|---|
-| **매수 타이밍** | 매수 신호만. 상단에 시장 요약 배지(클릭 → 시장 탭) |
-| **익절 타이밍** | 익절 기준선 · 손절 · 보유 중 종목의 익절까지 거리 |
-| **시장** | 참고자료. 시장 국면 · 공포·탐욕(한국은 민간 지수) · 벤치마크 지표 · 공포지수↔신호 관계 |
-| **전체 목록** | 70·50종목 전부. 카테고리·낙폭 필터, 7가지 정렬 |
-| **검증** | 모든 백테스트 결과 (공포지수 관계 표 포함) |
-| **설명서** | 규칙 정의 · 계산 방법 · 한계 |
+| **한눈에** | 편집형 관심종목 · 시장 국면 · 공포·탐욕 · 오늘의 매수 신호 · 보유 익절 점검 |
+| **신호** | 매수 타이밍(점수표) / 익절 타이밍(기준선·손절·보유) |
+| **탐색** | 70·67종목 전부. 검색·카테고리·테마·낙폭 필터, 7가지 정렬 |
+| **시장** | 참고자료. 시장 국면 · 공포·탐욕 · 벤치마크 · 공포지수↔신호 관계 |
+| **더보기** | 검증 · 설명서 · 데이터 출처/백업 |
+| **종목 상세** | 위치(0~100) · 닮은 과거(1/3/6개월) · 주봉 차트 · 관계 · 내 기록 |
 
-**매수 타이밍 탭은 신호만, 시장 탭은 맥락만.** 둘을 섞으면
-"지금 사야 하나"와 "지금이 어떤 상황인가"가 충돌해 보인다.
+**한눈에 탭은 요약, 신호 탭은 판단, 시장 탭은 맥락.** 서로 섞지 않는다.
+종목 상세는 어디서든 행/카드를 눌러 열고, `#/etf/us/SPY/position` 같은
+주소로 바로 공유할 수 있다. 라우터는 `#/home`, `#/signals`, `#/explore`,
+`#/market`, `#/more` 를 쓴다.
 
 ---
 
 ## 포트폴리오 · 검색
 
-### 종목 검색 (전체 목록 탭)
+### 종목 검색 (탐색 탭)
 티커·이름(한국어 라벨·영문 실명칭)·테마·카테고리를 한 입력창에서 통합 검색한다.
 기존 필터(카테고리·낙폭·상태)와 AND 로 결합된다.
 
-### 테마 필터 (전체 목록 탭)
+### 테마 필터 (탐색 탭)
 테마로 바로 걸러 볼 수 있다. 옵션은 **현재 시장 데이터에서 동적으로 생성**된다
 (미국 39종 · 한국 27종). 종목 수를 라벨에 표시한다.
 
@@ -50,7 +52,7 @@
 - 한글 IME 조합 중에는 필터링하지 않는다 (조합 완료 후 1회만)
 
 ### 내 보유종목 (익절 타이밍 탭)
-전체 목록의 각 행에 `+ 보유` 버튼이 있다. 누르면 **익절 타이밍 탭**에
+탐색 탭의 각 행에 `+ 보유` 버튼이 있다. 누르면 **익절 타이밍 탭**에
 해당 종목의 카드가 생긴다.
 
 ```
@@ -439,6 +441,7 @@ S&P500 · 커버드콜.
 | GitHub kospi-feargreedindex | 한국 공포·탐욕 장기 이력 (2022~, 2개월 지연) | 검증용 |
 | Yahoo Finance screener | 미국 ETF AUM 참고 | 유니버스 정의 시 |
 | 네이버 `etfItemList.nhn` | 한국 ETF 목록 + AUM | 유니버스 정의 시 |
+| 10년 일봉 캐시 (위 소스에서 생성) | 닮은 과거 · 주봉 시계열 · 종목 상관 | 하루 1회 (07:10 KST) |
 
 **야후는 일반 HTTP 클라이언트로 429 로 막는다.** `curl_cffi` 의 브라우저 TLS 지문
 (`impersonate="chrome"`)을 쓴다. 의존성은 이것 하나뿐.
@@ -448,20 +451,34 @@ S&P500 · 커버드콜.
 ## 구조
 
 ```
-index.html            SPA 셸 (5개 탭)
-app.js                렌더링 · 필터 · SVG 스파크라인 (프레임워크 없음)
-styles.css            CSS 변수 체계
+index.html            앱 셸 (5개 내비 + 종목 상세)
+styles.css            CSS 변수 · 레이아웃 · 컴포넌트
+js/core.js            상태 · localStorage · 데이터 로더 · 라우터 훅
+js/app.js             해시 라우터 · 이벤트 · 전체 렌더 조립
+js/render-*.js        기존 표·검증·설명서 렌더 (시장/신호/탐색/검증/설명서)
+js/home.js            한눈에 대시보드
+js/detail.js          종목 상세 (위치·닮은 과거·차트·관계·내 기록)
+js/charts.js          손으로 그린 SVG 스파크라인·주봉 차트
 data/etf_us.json      미국 데이터 (생성물)
 data/etf_kr.json      한국 데이터 (생성물)
 data/history.json     일별 스냅샷 누적 (생성물)
 data/backtest.json    백테스트 결과 (생성물)
 data/depth.json       낙폭 축 분석 (생성물)
-data/feargreed.json  공포지수 분석 (생성물, 미국·한국)
+data/score.json       매수 점수 검증 (생성물)
+data/feargreed.json   공포지수 분석 (생성물, 미국·한국)
+data/analog.json      종목별 닮은 과거 통계 (생성물)
+data/series_us.json   미국 주봉 시계열 (생성물)
+data/series_kr.json   한국 주봉 시계열 (생성물)
+data/relations.json   종목 간 상관 관계 (생성물)
 scripts/universe.py   ETF 유니버스 + 규칙 상수
 scripts/fetch_etf.py  수집 + 지표 계산
 scripts/validate_data.py  데이터 무결성 검사
 scripts/backtest.py   백테스트
 scripts/depth_analysis.py  낙폭 축 분석 (backtest.py 에서 함께 실행)
+scripts/score_analysis.py  매수 점수 검증 (backtest.py 에서 함께 실행)
+scripts/analog.py     종목별 닮은 과거 (backtest.py 에서 함께 실행)
+scripts/series.py     주봉 시계열 (backtest.py 에서 함께 실행)
+scripts/relations.py  종목 관계 (backtest.py 에서 함께 실행)
 scripts/fear_greed_analysis.py  공포지수 분석 (backtest.py 에서 함께 실행)
 scripts/kr_fear_greed_analysis.py  한국 공포·탐욕 분석 (backtest.py 에서 함께 실행)
 ```
@@ -472,14 +489,14 @@ scripts/kr_fear_greed_analysis.py  한국 공포·탐욕 분석 (backtest.py 에
 pip install -r requirements.txt
 python scripts/fetch_etf.py all      # 수집
 python scripts/validate_data.py      # 무결성 검사
-python scripts/backtest.py --refresh  # 백테스트 + 낙폭 + 공포지수 분석
+python scripts/backtest.py --refresh  # 백테스트 + 낙폭 + 점수 + 닮은 과거 + 차트 + 관계 + 공포지수
 python -m http.server 8000           # http://localhost:8000
 ```
 
 ## 자동 갱신
 
 GitHub Actions 가 하루 1회(22:10 UTC = 07:10 KST) 실행해서
-`data/*.json` 을 갱신하고 커밋한다. 실질 변화가 없으면 커밋하지 않는다.
+`data/*.json` 을 갱신하고 커밋한다(분석 결과·주봉 시계열 포함). 실질 변화가 없으면 커밋하지 않는다.
 변경이 push 되면 Pages 가 자동 재배포한다.
 
 갱신 시점은 미국 장 마감(21:00 UTC) 이후이자 한국 장 시작(09:00 KST) 전이다.

@@ -4,17 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f7f7f5">
-<meta name="description" content="미국·한국 주요 ETF 타이밍 분석 — 52주 최저가 대비 10% 이내, RSI 50 이하 매수 신호와 익절·손절 타이밍">
+<meta name="description" content="미국·한국 주요 ETF 타이밍 분석 — 52주 최저가 대비 위치, RSI, 시장 국면, 닮은 과거 통계를 한 화면에">
 <title>ETF 타이밍 분석</title>
-<link rel="stylesheet" href="styles.css?v=e5680437">
+<link rel="canonical" href="https://dawunkim93-eng.github.io/etf-timing-analyzer/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ETF 타이밍 분석">
+<meta property="og:description" content="52주 저점 대비 위치, 주봉 RSI, 시장 국면, 종목별 닮은 과거 통계를 한 화면에.">
+<meta property="og:url" content="https://dawunkim93-eng.github.io/etf-timing-analyzer/">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="styles.css?v=23504102">
 </head>
 <body>
 
 <!-- ================= 헤더 ================= -->
 <header class="top">
-  <div class="wrap">
-    <div class="logo">ETF</div>
-    <h1>ETF 타이밍 분석</h1>
+  <div class="wrap top-inner">
+    <a class="brand" href="#/home" aria-label="ETF 타이밍 분석 홈">
+      <span class="brand-mark">ETF</span>
+      <span class="brand-text">타이밍</span>
+    </a>
     <div class="seg-mkt" role="tablist" aria-label="시장 선택">
       <button class="seg-mkt-btn on" data-market="us" role="tab" aria-selected="true">🇺🇸 미국</button>
       <button class="seg-mkt-btn" data-market="kr" role="tab" aria-selected="false">🇰🇷 한국</button>
@@ -23,58 +31,30 @@
   </div>
 </header>
 
-<!-- ================= 히어로 ================= -->
-<section class="hero">
-  <div class="wrap">
-    <div class="kicker">매수 · 익절 타이밍</div>
-    <div class="regime-line" id="hero-regime">국면 확인 중…</div>
-    <h2 id="hero-title">시세 불러오는 중…</h2>
-    <p id="hero-desc">52주 최저가 대비 10% 이내 + RSI 50 이하인 종목을 찾습니다.</p>
-  </div>
-</section>
-
-<!-- ================= 갱신 상태 ================= -->
 <div class="statusbar" id="statusbar">
   <span id="data-status">데이터 로딩 중…</span>
 </div>
 
-<!-- ================= 탭 ================= -->
-<nav class="tabs">
-  <button class="on" data-tab="buy">매수 타이밍</button>
-  <button data-tab="sell">익절 타이밍</button>
-  <button data-tab="market">시장</button>
-  <button data-tab="all">전체 목록</button>
-  <button data-tab="verify">검증</button>
-  <button data-tab="guide">설명서</button>
-</nav>
+<main id="app">
+  <!-- ---------- 한눈에 ---------- -->
+  <section class="view" id="view-home">
+    <div id="home-hero" class="home-hero"></div>
+    <div id="home-watchlist" class="home-section"></div>
+    <div id="home-signals" class="home-section"></div>
+    <div id="home-sell" class="home-section"></div>
+  </section>
 
-<!-- ---------- 시장 (참고자료) ---------- -->
-<section class="tabpane" id="tab-market">
-  <div class="card regime-card" id="regime-card">
-    <div class="card-h">현재 시장 국면</div>
-    <div class="card-b" id="regime-body">—</div>
-  </div>
-
-  <div class="card fg-card">
-    <div class="card-h">시장 공포 · 탐욕</div>
-    <div class="card-b" id="fg-body">
-      <div class="empty">불러오는 중…</div>
+  <!-- ---------- 신호 ---------- -->
+  <section class="view" id="view-signals">
+    <div class="view-head">
+      <h1>신호</h1>
+      <p>매수 조건과 내 보유종목의 익절 타이밍을 봅니다.</p>
     </div>
-  </div>
-
-  <div class="card">
-    <div class="card-h">벤치마크 지표</div>
-    <div class="card-b" id="bench-body"></div>
-  </div>
-
-  <div class="card">
-    <div class="card-h">공포지수와 매수 신호의 관계</div>
-    <div class="card-b" id="fg-summary"></div>
-  </div>
-</section>
-
-<!-- ---------- 매수 ---------- -->
-<section class="tabpane on" id="tab-buy">
+    <div class="subtabs" role="tablist" aria-label="신호 종류">
+      <button data-sub="buy" class="on" role="tab" aria-selected="true">매수 타이밍</button>
+      <button data-sub="sell" role="tab" aria-selected="false">익절 타이밍</button>
+    </div>
+    <section class="tabpane on" id="tab-buy">
   <div class="card market-summary" id="market-summary">
     <button class="ms-row" id="ms-btn" type="button">
       <span class="ms-badge" id="ms-badge">—</span>
@@ -110,8 +90,7 @@
   </div>
 </section>
 
-<!-- ---------- 익절 ---------- -->
-<section class="tabpane" id="tab-sell">
+    <section class="tabpane" id="tab-sell">
   <div class="card">
     <div class="card-h">익절 기준선 선택</div>
     <div class="card-b">
@@ -164,8 +143,15 @@
   </div>
 </section>
 
-<!-- ---------- 전체 목록 ---------- -->
-<section class="tabpane" id="tab-all">
+  </section>
+
+  <!-- ---------- 탐색 ---------- -->
+  <section class="view" id="view-explore">
+    <div class="view-head">
+      <h1>탐색</h1>
+      <p>전체 종목을 검색·필터·정렬합니다. 행을 누르면 종목 상세로 갑니다.</p>
+    </div>
+    <section class="tabpane" id="tab-all">
   <div class="card">
     <div class="card-h">필터 · 정렬</div>
     <div class="card-b">
@@ -222,8 +208,52 @@
   </div>
 </section>
 
-<!-- ---------- 검증 ---------- -->
-<section class="tabpane" id="tab-verify">
+  </section>
+
+  <!-- ---------- 시장 ---------- -->
+  <section class="view" id="view-market">
+    <div class="view-head">
+      <h1>시장</h1>
+      <p>국면·공포탐욕·벤치마크는 참고자료입니다. 매수 신호 판정에는 쓰지 않습니다.</p>
+    </div>
+    <section class="tabpane on" id="tab-market">
+  <div class="card regime-card" id="regime-card">
+    <div class="card-h">현재 시장 국면</div>
+    <div class="card-b" id="regime-body">—</div>
+  </div>
+
+  <div class="card fg-card">
+    <div class="card-h">시장 공포 · 탐욕</div>
+    <div class="card-b" id="fg-body">
+      <div class="empty">불러오는 중…</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">벤치마크 지표</div>
+    <div class="card-b" id="bench-body"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">공포지수와 매수 신호의 관계</div>
+    <div class="card-b" id="fg-summary"></div>
+  </div>
+</section>
+
+  </section>
+
+  <!-- ---------- 더보기 ---------- -->
+  <section class="view" id="view-more">
+    <div class="view-head">
+      <h1>더보기</h1>
+      <p>검증 결과·설명서·데이터 출처를 확인합니다.</p>
+    </div>
+    <div class="subtabs" role="tablist" aria-label="더보기 종류">
+      <button data-sub="verify" class="on" role="tab" aria-selected="true">검증</button>
+      <button data-sub="guide" role="tab" aria-selected="false">설명서</button>
+      <button data-sub="sources" role="tab" aria-selected="false">데이터</button>
+    </div>
+    <section class="tabpane" id="tab-verify">
   <div class="card">
     <div class="card-h">백테스트 요약</div>
     <div class="card-b" id="bt-summary">불러오는 중…</div>
@@ -302,8 +332,7 @@
   </div>
 </section>
 
-<!-- ---------- 설명서 ---------- -->
-<section class="tabpane" id="tab-guide">
+    <section class="tabpane" id="tab-guide">
   <div class="card">
     <div class="card-h">1 · 매수 조건</div>
     <div class="card-b" id="g-buy"></div>
@@ -345,16 +374,86 @@
   </div>
 </section>
 
+    <section class="tabpane" id="tab-sources">
+      <div class="card">
+        <div class="card-h">데이터 출처와 기준일</div>
+        <div class="card-b">
+          <div class="source-row"><span>미국·한국 ETF 일봉</span><b>Yahoo Finance chart API</b></div>
+          <div class="source-row"><span>미국 공포·탐욕</span><b>CNN Fear &amp; Greed</b></div>
+          <div class="source-row"><span>한국 공포·탐욕</span><b>민간 계산 지수 (Supabase · stockhub)</b></div>
+          <div class="source-row"><span>닮은 과거</span><b>10년 일봉 캐시 재계산</b></div>
+          <div class="source-row"><span>종목 관계</span><b>최근 3년 일간 수익률 상관</b></div>
+          <div class="note">
+            갱신은 하루 1회(07:10 KST)입니다. 장중 실시간 시세가 아닙니다.
+            모든 카드의 기준일은 데이터 파일의 마지막 거래일입니다.
+            한국 공포·탐욕은 공식 지수가 아니라 민간 서비스가 각각 계산한 값이라 서비스마다 다릅니다.
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h">내 데이터</div>
+        <div class="card-b">
+          <div class="note">관심종목과 보유종목은 이 브라우저(localStorage)에만 저장됩니다.
+            기기·브라우저를 바꾸면 따라오지 않으니 JSON으로 백업하세요.</div>
+          <div class="row">
+            <button class="link-btn" id="pf-export">보유 내보내기</button>
+            <button class="link-btn" id="pf-import">보유 가져오기</button>
+            <input type="file" id="pf-file" accept="application/json" style="display:none">
+            <button class="link-btn" id="wl-reset">관심종목 초기화</button>
+          </div>
+        </div>
+      </div>
+      <div class="card alert-card">
+        <div class="card-h">면책</div>
+        <div class="card-b">
+          개인이 과거 데이터로 만든 참고용 도구입니다. <b>투자 권유가 아니며 미래 수익을 보장하지 않습니다.</b>
+          투자 판단과 결과는 본인 책임입니다.
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ---------- 종목 상세 ---------- -->
+  <section class="view" id="view-detail">
+    <div id="detail-root"></div>
+  </section>
+</main>
+
 <!-- ================= 하단 내비 ================= -->
-<nav class="nav">
-  <button class="on" data-tab="buy"><span>매수</span></button>
-  <button data-tab="sell"><span>익절</span></button>
-  <button data-tab="market"><span>시장</span></button>
-  <button data-tab="all"><span>전체</span></button>
-  <button data-tab="verify"><span>검증</span></button>
-  <button data-tab="guide"><span>설명서</span></button>
+<nav class="nav" aria-label="주요 메뉴">
+  <button data-nav="home" class="on">
+    <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+    <span>한눈에</span>
+  </button>
+  <button data-nav="signals">
+    <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-8 4 4"/></svg></span>
+    <span>신호</span>
+  </button>
+  <button data-nav="explore">
+    <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></span>
+    <span>탐색</span>
+  </button>
+  <button data-nav="market">
+    <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></svg></span>
+    <span>시장</span>
+  </button>
+  <button data-nav="more">
+    <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+    <span>더보기</span>
+  </button>
 </nav>
 
-<script src="app.js?v=57c2a70b"></script>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/core.js?v=7c8045da"></script>
+<script src="js/charts.js?v=ccd6149e"></script>
+<script src="js/render-market.js?v=4df82725"></script>
+<script src="js/render-signals.js?v=4e2adc1d"></script>
+<script src="js/render-explore.js?v=1fee98fa"></script>
+<script src="js/render-verify.js?v=4b5e32f0"></script>
+<script src="js/render-guide.js?v=37714fa5"></script>
+<script src="js/home.js?v=66985b58"></script>
+<script src="js/detail.js?v=b988a937"></script>
+<script src="js/app.js?v=19ceb890"></script>
 </body>
 </html>

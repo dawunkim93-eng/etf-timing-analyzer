@@ -624,6 +624,10 @@ def build_indicators(bars: list[dict], market_meta: dict, raw: dict | None = Non
     # 서로 다른 날 값을 한 줄에 보여주게 되고, 신호도 하루 늦는다.
     from_low = pct_change(low_52w, display_px)
     from_high = pct_change(high_52w, display_px)
+    # 전일 종가 대비 등락 — 한눈에 화면의 종목 행에 쓴다.
+    # 표시 현재가(meta)와 일봉 마지막 종가를 비교한다. 일봉이 하루 늦으므로
+    # 배열의 마지막 종가가 곧 전일 종가 역할을 한다.
+    change_pct = pct_change(closes[-2], display_px) if len(closes) >= 2 else None
 
     # 시장 국면: 벤치마크 1년 수익률이 음수면 약세
     regime = None
@@ -634,6 +638,7 @@ def build_indicators(bars: list[dict], market_meta: dict, raw: dict | None = Non
 
     return {
         "price": rnd(display_px),
+        "change_pct": rnd(change_pct),
         "price_series_date": dates[-1],
         "date": meta_date or dates[-1],
         "low_52w": rnd(low_52w),
