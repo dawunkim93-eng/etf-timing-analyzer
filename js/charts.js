@@ -69,6 +69,7 @@ function priceChartSvg(series, opts = {}) {
   ).join('');
   return `<svg class="price-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="주봉 종가 차트">
     ${grid.join('')}
+    ${levelLineOverlay(opts.levels, min, max, w, h, padT, padB, padL, padR)}
     <path d="${area}" fill="var(--orange)" opacity=".08"></path>
     <path d="${path(highs)}" fill="none" stroke="var(--ink3)" stroke-width="1" opacity=".35"></path>
     <path d="${path(lows)}" fill="none" stroke="var(--ink3)" stroke-width="1" opacity=".35"></path>
@@ -82,5 +83,64 @@ function priceChartSvg(series, opts = {}) {
     <span><i class="lg-ma50"></i>MA50</span>
     <span><i class="lg-ma200"></i>MA200</span>
     <span><i class="lg-hl"></i>주중 고저</span>
+    ${opts.levels ? '<span><i class="lg-support"></i>지지</span><span><i class="lg-resist"></i>저항</span><span><i class="lg-ref"></i>참고선</span>' : ''}
+  </div>`;
+}
+
+/* 지지·저항 수평선 — 차트 위에 얇게 겹친다. 가격 라벨은 ladder 가 맡는다. */
+function levelLineOverlay(levels, min, max, w, h, padT, padB, padL, padR) {
+  if (!levels) return '';
+  const span = max - min || 1;
+  const x1 = padL;
+  const x2 = w - padR;
+  const y = (v) => padT + (1 - (v - min) / span) * (h - padT - padB);
+  const rows = [];
+  const near = [
+    ...(levels.supports || []).slice(0, 3).map((l) => ({ ...l, kind: 'support' })),
+    ...(levels.resistances || []).slice(0, 3).map((l) => ({ ...l, kind: 'resistance' })),
+  ];
+  const refs = (levels.references || []).filter((r) => ['52w_high', '52w_low', 'ma200'].includes(r.kind));
+  for (const l of [...near, ...refs]) {
+    const p = Number(l.price);
+    if (!(p >= min && p <= max)) continue;
+    const yy = y(p).toFixed(1);
+    const isRef = l.kind === '52w_high' || l.kind === '52w_low' || l.kind === 'ma50' || l.kind === 'ma200';
+    const stroke = l.kind === 'support' ? 'var(--pos)' : l.kind === 'resistance' ? 'var(--neg)' : 'var(--ink3)';
+    rows.push(`<line x1="${x1}" y1="${yy}" x2="${x2}" y2="${yy}" stroke="${stroke}" stroke-width="1" ${isRef ? 'stroke-dasharray="4 4"' : ''} opacity="${isRef ? '.55' : '.7'}"></line>`);
+  }
+  return rows.join('');
+}
+
+function levelSparkSvg(e, levels) {
+  const vals = (e.spark || []).filter((v) => typeof v === 'number');
+  const dates = e.spark_dates || [];
+  if (vals.length < 2) return '<div class="empty">최근 가격 데이터가 없습니다.</div>';
+  const w = 640;
+  const h = 190;
+  const padL = 8;
+  const padR = 8;
+  const padT = 14;
+  const padB = 20;
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = max - min || 1;
+  const x = (i) => padL + (i / (vals.length - 1)) * (w - padL - padR);
+  const y = (v) => padT + (1 - (v - min) / span) * (h - padT - padB);
+  const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const area = `${line} L${x(vals.length - 1).toFixed(1)},${(h - padB).toFixed(1)} L${x(0).toFixed(1)},${(h - padB).toFixed(1)} Z`;
+  const ticks = [0, vals.length - 1].map((i) =>
+    `<text x="${x(i).toFixed(1)}" y="${h - 5}" text-anchor="${i === 0 ? 'start' : 'end'}" class="chart-label">${dates[i] || ''}</text>`
+  ).join('');
+  return `<svg class="price-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="최근 120일 가격과 지지·저항">
+    <path d="${area}" fill="var(--gold-bright)" opacity=".10"></path>
+    ${levelLineOverlay(levels, min, max, w, h, padT, padB, padL, padR)}
+    <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path>
+    ${ticks}
+  </svg>
+  <div class="chart-legend">
+    <span><i class="lg-close"></i>가격</span>
+    <span><i class="lg-support"></i>지지</span>
+    <span><i class="lg-resist"></i>저항</span>
+    <span><i class="lg-ref"></i>52주·MA200</span>
   </div>`;
 }

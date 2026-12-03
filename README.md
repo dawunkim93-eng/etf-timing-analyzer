@@ -17,7 +17,7 @@
 | **탐색** | 70·67종목 전부. 검색·카테고리·테마·낙폭 필터, 7가지 정렬 |
 | **시장** | 참고자료. 시장 국면 · 공포·탐욕 · 벤치마크 · 테마 상대 성과 · 공포지수↔신호 관계 |
 | **더보기** | 검증(낙폭·공포지수 상세 접기) · 설명서 · 데이터 출처/백업 |
-| **종목 상세** | 위치(0~100) · 닮은 과거(1/3/6개월) · 주봉 차트 · 관계 · 내 기록 |
+| **종목 상세** | 위치(다기간) · 닮은 과거(상태/차트 모양) · 자리(지지·저항) · 주봉 차트 · 관계 · 내 기록 |
 
 **한눈에 탭은 요약, 신호 탭은 판단, 시장 탭은 맥락.** 서로 섞지 않는다.
 종목 상세는 어디서든 행/카드를 눌러 열고, `#/etf/us/SPY/position` 같은
@@ -478,7 +478,7 @@ js/ui.js              공통 배지 · ETF 카드 조각
 js/app.js             해시 라우터 · 이벤트 · 전체 렌더 조립
 js/render-*.js        기존 표·검증·설명서 렌더 (시장/신호/탐색/검증/설명서)
 js/home.js            한눈에 대시보드
-js/detail.js          종목 상세 (위치·닮은 과거·차트·관계·내 기록)
+js/detail.js          종목 상세 (위치·닮은 과거·자리·차트·관계·내 기록)
 js/charts.js          손으로 그린 SVG 스파크라인·주봉 차트
 data/etf_us.json      미국 데이터 (생성물)
 data/etf_kr.json      한국 데이터 (생성물)
@@ -491,6 +491,8 @@ data/analog.json      종목별 닮은 과거 통계 (생성물)
 data/series_us.json   미국 주봉 시계열 (생성물)
 data/series_kr.json   한국 주봉 시계열 (생성물)
 data/relations.json   종목 간 상관 관계 (생성물)
+data/levels.json      지지·저항 레벨 + 다기간 위치 (생성물)
+data/chart_analog.json 차트 모양이 닮은 과거 (생성물)
 scripts/universe.py   ETF 유니버스 + 규칙 상수
 scripts/fetch_etf.py  수집 + 지표 계산
 scripts/validate_data.py  데이터 무결성 검사
@@ -500,6 +502,8 @@ scripts/score_analysis.py  매수 점수 검증 (backtest.py 에서 함께 실�
 scripts/analog.py     종목별 닮은 과거 (backtest.py 에서 함께 실행)
 scripts/series.py     주봉 시계열 (backtest.py 에서 함께 실행)
 scripts/relations.py  종목 관계 (backtest.py 에서 함께 실행)
+scripts/levels.py     지지·저항 레벨 (backtest.py 에서 함께 실행)
+scripts/similarity.py 차트 닮은 과거 (backtest.py 에서 함께 실행)
 scripts/fear_greed_analysis.py  공포지수 분석 (backtest.py 에서 함께 실행)
 scripts/kr_fear_greed_analysis.py  한국 공포·탐욕 분석 (backtest.py 에서 함께 실행)
 ```

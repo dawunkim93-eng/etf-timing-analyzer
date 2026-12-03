@@ -18,14 +18,16 @@ const state = {
   alerts: [],
   analog: null,
   relations: null,
+  levels: null,
+  chartAnalog: null,
   series: {},
-  loaded: { analytics: false, analog: false, relations: false, series: {} },
+  loaded: { analytics: false, analog: false, relations: false, levels: false, chartAnalog: false, series: {} },
   loading: {},
   buySort: 'score',
   exitRsi: 60,
   stopPct: 15,
   filters: { cat: '', sort: 'signal', state: '', depth: '', depthAll: '', search: '', theme: '' },
-  detail: { market: 'us', code: '', tab: 'position' },
+  detail: { market: 'us', code: '', tab: 'position', analogMode: 'state', chartWindow: 26 },
   previousDetail: null,
 };
 
@@ -506,6 +508,37 @@ async function ensureSeries(market) {
   return state.loading[`series_${market}`];
 }
 
+
+async function ensureLevels() {
+  if (state.loaded.levels) return state.levels;
+  if (state.loading.levels) return state.loading.levels;
+  state.loading.levels = (async () => {
+    try {
+      state.levels = await fetchJson('data/levels.json');
+    } catch {
+      state.levels = null;
+    }
+    state.loaded.levels = true;
+    return state.levels;
+  })();
+  return state.loading.levels;
+}
+
+async function ensureChartAnalog() {
+  if (state.loaded.chartAnalog) return state.chartAnalog;
+  if (state.loading.chartAnalog) return state.loading.chartAnalog;
+  state.loading.chartAnalog = (async () => {
+    try {
+      state.chartAnalog = await fetchJson('data/chart_analog.json');
+    } catch {
+      state.chartAnalog = null;
+    }
+    state.loaded.chartAnalog = true;
+    return state.chartAnalog;
+  })();
+  return state.loading.chartAnalog;
+}
+
 function analogFor(market, code) {
   return (state.analog && state.analog.markets && state.analog.markets[market]
     && state.analog.markets[market].by_code && state.analog.markets[market].by_code[code]) || null;
@@ -514,6 +547,16 @@ function analogFor(market, code) {
 function relationsFor(market, code) {
   return (state.relations && state.relations.markets && state.relations.markets[market]
     && state.relations.markets[market].by_code && state.relations.markets[market].by_code[code]) || null;
+}
+
+function levelsFor(market, code) {
+  return (state.levels && state.levels.markets && state.levels.markets[market]
+    && state.levels.markets[market].by_code && state.levels.markets[market].by_code[code]) || null;
+}
+
+function chartAnalogFor(market, code) {
+  return (state.chartAnalog && state.chartAnalog.markets && state.chartAnalog.markets[market]
+    && state.chartAnalog.markets[market].by_code && state.chartAnalog.markets[market].by_code[code]) || null;
 }
 
 function seriesFor(market, code) {

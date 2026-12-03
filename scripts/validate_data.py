@@ -395,6 +395,95 @@ def validate_derived() -> None:
         except Exception as exc:  # noqa: BLE001
             err(f"relations.json: 파싱 실패 ({exc})")
 
+    # --- 지지·저항(자리) ---
+    levels_path = DATA_DIR / "levels.json"
+    if not levels_path.exists():
+        err("levels.json 없음 — scripts/levels.py 를 실행하세요")
+    else:
+        try:
+            levels_doc = json.loads(levels_path.read_text(encoding="utf-8"))
+            for market in ("us", "kr"):
+                by_code = ((levels_doc.get("markets") or {}).get(market) or {}).get("by_code") or {}
+                for code, rec in by_code.items():
+                    if not rec.get("available"):
+                        continue
+                    w = f"levels.json:{market}:{code}"
+                    price = rec.get("price")
+                    check_number(price, "price", w, lo=0)
+                    for name in ("supports", "resistances"):
+                        items = rec.get(name)
+                        if not isinstance(items, list):
+                            err(f"{w}: {name} 가 리스트가 아님")
+                            continue
+                        for lv in items:
+                            p = lv.get("price")
+                            d = lv.get("distance_pct")
+                            check_number(p, f"{name}.price", w, lo=0)
+                            if isinstance(p, (int, float)) and isinstance(price, (int, float)):
+                                if name == "supports" and p >= price:
+                                    err(f"{w}: 지지({p})가 현재가({price}) 이상")
+                                if name == "resistances" and p <= price:
+                                    err(f"{w}: 저항({p})가 현재가({price}) 이하")
+                            if not isinstance(d, (int, float)):
+                                err(f"{w}: {name}.distance_pct 숫자 아님 ({d!r})")
+                            elif name == "supports" and d >= 0:
+                                err(f"{w}: 지지 distance_pct 부호 이상 ({d})")
+                            elif name == "resistances" and d <= 0:
+                                err(f"{w}: 저항 distance_pct 부호 이상 ({d})")
+                            sc = lv.get("score")
+                            if not isinstance(sc, (int, float)) or not (0 <= sc <= 100):
+                                err(f"{w}: {name}.score 범위 밖 ({sc!r})")
+                    pos = rec.get("position") or {}
+                    for k, v in pos.items():
+                        if v is not None and not (0 <= v <= 100):
+                            err(f"{w}: position.{k} 범위 밖 ({v})")
+            print("  LEVELS: 검사 완료")
+        except Exception as exc:  # noqa: BLE001
+            err(f"levels.json: 파싱 실패 ({exc})")
+
+    # --- 차트 닮은 과거 ---
+    ca_path = DATA_DIR / "chart_analog.json"
+    if not ca_path.exists():
+        err("chart_analog.json 없음 — scripts/similarity.py 를 실행하세요")
+    else:
+        try:
+            ca = json.loads(ca_path.read_text(encoding="utf-8"))
+            horizons = [str(h) for h in ca.get("horizons_weeks") or []]
+            for market in ("us", "kr"):
+                by_code = ((ca.get("markets") or {}).get(market) or {}).get("by_code") or {}
+                for code, rec in by_code.items():
+                    if not rec.get("available"):
+                        continue
+                    w = f"chart_analog.json:{market}:{code}"
+                    windows = rec.get("windows") or {}
+                    for wkey, win in windows.items():
+                        if not win.get("available"):
+                            continue
+                        ww = f"{w}:{wkey}"
+                        top = win.get("top_similarity")
+                        if top is not None and not (-1 <= top <= 1):
+                            err(f"{ww}: top_similarity 범위 밖 ({top})")
+                        stats = win.get("stats") or {}
+                        for h in horizons:
+                            st = stats.get(h)
+                            if not isinstance(st, dict):
+                                err(f"{ww}: stats[{h}] 없음")
+                                continue
+                            n = st.get("n")
+                            if not isinstance(n, int) or n <= 0:
+                                err(f"{ww}: stats[{h}].n 이상 ({n!r})")
+                            wp = st.get("win_pct")
+                            if wp is not None and not (0 <= wp <= 100):
+                                err(f"{ww}: stats[{h}].win_pct 범위 밖 ({wp!r})")
+                        for m in win.get("matches") or []:
+                            sim = m.get("similarity")
+                            if not isinstance(sim, (int, float)) or not (-1 <= sim <= 1):
+                                err(f"{ww}: match.similarity 범위 밖 ({sim!r})")
+                                break
+            print("  CHART_ANALOG: 검사 완료")
+        except Exception as exc:  # noqa: BLE001
+            err(f"chart_analog.json: 파싱 실패 ({exc})")
+
 
 def main() -> None:
     print("데이터 무결성 검사")

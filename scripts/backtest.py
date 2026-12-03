@@ -674,6 +674,24 @@ def main() -> None:
     except Exception as exc:  # noqa: BLE001
         print(f"  ! 주봉 시계열 실패 (나머지 결과는 정상): {exc}")
 
+    # 지지·저항 레벨 — '자리' 탭 (참고용)
+    try:
+        from levels import main as levels_main
+
+        print("\n  지지·저항 레벨 계산…")
+        levels_main()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! 지지·저항 계산 실패 (나머지 결과는 정상): {exc}")
+
+    # 차트 모양이 닮은 과거 — '닮은 과거' 탭 토글
+    try:
+        from similarity import main as similarity_main
+
+        print("\n  차트 닮은 과거 계산…")
+        similarity_main()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! 차트 닮은 과거 실패 (나머지 결과는 정상): {exc}")
+
     # 종목 간 관계 — 상세 '관계' 탭이 쓴다
     try:
         from relations import main as relations_main

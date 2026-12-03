@@ -128,10 +128,17 @@ async function openDetail(market, code, tab = 'position') {
     navigate('explore');
     return;
   }
-  if (state.detail.code && (state.detail.code !== code || state.detail.market !== market)) {
+  const same = state.detail.code === code && state.detail.market === market;
+  if (state.detail.code && !same) {
     state.previousDetail = { ...state.detail };
   }
-  state.detail = { market, code, tab };
+  state.detail = {
+    market,
+    code,
+    tab,
+    analogMode: same ? (state.detail.analogMode || 'state') : 'state',
+    chartWindow: same ? (state.detail.chartWindow || 26) : 26,
+  };
   showView('detail');
   if (market !== state.market) {
     await loadMarket(market);
@@ -139,7 +146,7 @@ async function openDetail(market, code, tab = 'position') {
   }
   renderDetail();
   window.scrollTo({ top: 0 });
-  const jobs = [ensureAnalog(), ensureRelations()];
+  const jobs = [ensureAnalog(), ensureRelations(), ensureLevels()];
   if (tab === 'chart') jobs.push(ensureSeries(market));
   await Promise.all(jobs);
   showView('detail');
@@ -221,6 +228,20 @@ document.addEventListener('click', (e) => {
     const { market, code } = state.detail;
     history.replaceState(null, '', routeHash('detail', { market, code, tab: dtab.dataset.detailTab }));
     applyRoute();
+    return;
+  }
+  const am = e.target.closest('[data-analog-mode]');
+  if (am) {
+    e.preventDefault();
+    state.detail.analogMode = am.dataset.analogMode;
+    renderDetail();
+    return;
+  }
+  const cw = e.target.closest('[data-chart-window]');
+  if (cw) {
+    e.preventDefault();
+    state.detail.chartWindow = Number(cw.dataset.chartWindow) === 52 ? 52 : 26;
+    renderDetail();
     return;
   }
   const wt = e.target.closest('[data-watch-toggle]');

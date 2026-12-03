@@ -334,12 +334,24 @@ DEPTH_LOW_SAMPLE = 500
 | `data/analog.json` | `scripts/analog.py` | 현재 상태(낙폭·RSI·MA200)와 같은 과거의 21/63/126일 후 분포 |
 | `data/series_us.json` / `series_kr.json` | `scripts/series.py` | 10년 주봉 종가·고저·MA50/200·RSI |
 | `data/relations.json` | `scripts/relations.py` | 최근 3년 일간 수익률 상관 상위 peer |
+| `data/levels.json` | `scripts/levels.py` | 10년 주봉 swing pivot 기반 지지·저항 + 1/3/5/10년 가격 percentile |
+| `data/chart_analog.json` | `scripts/similarity.py` | 26/52주 차트 모양 유사 구간 top 10 + 이후 4/13/26주 성과 |
 
 ★ analog 는 **미래 정보를 특징으로 쓰지 않는다.** t 시점 특징 → t+1부터 수익률.
 ★ 종목별 표본이 `MIN_N` 미만이면 유니버스 통계로 fallback 하고 `fallback`
   필드에 표시한다. 표본을 지우지 않는다.
 ★ 63일 창이 겹치므로 n 은 독립 표본 수가 아니다. caveat 를 화면에 남긴다.
 ★ 시가(open)는 10년 캐시에 없다. 캔들을 지어내지 않고 종가+고저+MA 를 그린다.
+★ `levels.py` 는 주봉 pivot 을 **좌우 3봉 확인으로 확정된 것만** 쓴다.
+  ATR 로 허용 폭을 정하고 최근성 가중 점수를 준다. 현재가 ±30% 안의
+  가까운 레벨만 보여준다.
+★ **지지·저항은 참고용이다.** 매수·매도 점수(`buy_score`)에 넣지 않는다.
+  화면에도 "관찰된 가격대"라고 표시한다.
+★ `similarity.py` 는 최근 26/52주 **로그수익률 곡선을 z-score 정규화**해
+  피어슨 상관으로 비교한다. 닮은 구간 선택에는 그 시점까지의 종가만 쓰고,
+  forward 수익률은 결과 측정에만 쓴다. 현재 window 와 겹치는 후보는 제외한다.
+★ `chart_analog.json` 은 593KB 정도라 **토글을 처음 열 때 lazy load** 한다.
+  `state.detail.analogMode` 가 `shape` 일 때만 `ensureChartAnalog()` 를 호출한다.
 
 ## 포트폴리오 저장
 

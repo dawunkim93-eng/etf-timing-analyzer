@@ -75,6 +75,7 @@ jobs:
           git add data/etf_us.json data/etf_kr.json data/history.json \
             data/backtest.json data/depth.json data/score.json data/feargreed.json \
             data/analog.json data/series_us.json data/series_kr.json data/relations.json \
+            data/levels.json data/chart_analog.json \
             index.html
           git commit -m "chore: ETF 데이터 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d\ %H:%M)\ KST)"
           for attempt in 1 2 3; do
