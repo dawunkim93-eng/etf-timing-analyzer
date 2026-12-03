@@ -88,40 +88,38 @@ function renderAll(etfs) {
   if (empty) {
     empty.style.display = rows.length ? 'none' : '';
   }
-  // 시장별 클래스를 붙여 고정 열 폭을 분기한다 (CSS 에서 mkt-us / mkt-kr)
+  // 데스크톱은 요약 7열, 모바일은 카드 목록으로 같은 데이터를 보여준다.
   $('all-table').className = `mkt-${state.market}`;
+  const tableRows = rows.map((e) => `<tr class="etf-row" data-open-etf="${esc(state.market)}:${esc(e.code)}">
+    <td class="name-cell" title="${esc(e.official_name || e.label || e.name)}">
+      <span class="c">${esc(e.code)}</span>
+      <span class="mute">${esc(e.label || e.name)}</span>
+      <span class="row-sub">${esc(e.category)} · ${esc(e.theme)}</span>
+    </td>
+    <td>${fmtPrice(e.price, state.data.currency_label)}</td>
+    <td class="${e.from_low_pct <= 10 ? 'pos' : ''}">${pct(e.from_low_pct)}</td>
+    <td class="${e.rsi <= 50 ? 'pos' : ''}" title="일봉 RSI ${num(e.rsi_daily, 1)} (참고)">${num(e.rsi, 1)}</td>
+    <td class="${e.from_high_pct <= -30 ? 'pos' : ''}">${pct(e.from_high_pct)}</td>
+    <td>${signalPill(e)}</td>
+    <td><button class="pf-add${isHeld(state.market, e.code) ? ' on' : ''}"
+      data-hold-code="${esc(e.code)}" data-hold-mkt="${esc(state.market)}"
+      aria-pressed="${isHeld(state.market, e.code)}">${
+        isHeld(state.market, e.code) ? '✓' : '+'
+      }</button></td>
+  </tr>`).join('');
+
   $('all-table').innerHTML = `
     <thead><tr>
-      <th>종목</th><th>카테고리</th><th>현재가</th><th>저점대비</th><th>RSI(14주)</th>
-      <th>고점대비</th><th>200일선</th><th>1년</th><th>이력</th><th>상태</th><th>보유</th>
+      <th>종목</th><th>현재가</th><th>저점대비</th><th>RSI</th><th>고점대비</th><th>상태</th><th>보유</th>
     </tr></thead>
-    <tbody>${rows
-      .map(
-        (e) => `<tr class="etf-row" data-open-etf="${esc(state.market)}:${esc(e.code)}">
-      <td title="${esc(e.official_name || e.label || e.name)}"><span class="c">${esc(e.code)}</span> <span class="mute">${esc(e.label || e.name)}</span></td>
-      <td class="mute">${esc(e.category)}</td>
-      <td>${fmtPrice(e.price, state.data.currency_label)}</td>
-      <td class="${e.from_low_pct <= 10 ? 'pos' : ''}">${pct(e.from_low_pct)}</td>
-      <td class="${e.rsi <= 50 ? 'pos' : ''}" title="일봉 RSI ${num(e.rsi_daily, 1)} (참고)">${num(e.rsi, 1)}</td>
-      <td class="${e.from_high_pct <= -30 ? 'pos' : ''}">${pct(e.from_high_pct)}</td>
-      <td class="${cls(e.ma200_dist_pct)}">${pct(e.ma200_dist_pct)}</td>
-      <td class="${cls(e.ret_12m)}">${pct(e.ret_12m)}</td>
-      <td class="mute">${e.history_weeks}주</td>
-      <td>${
-        e.signal.regime_pass
-          ? '<span class="pill p">★약세</span>'
-          : e.signal.raw_pass
-            ? '<span class="pill r">원조건</span>'
-            : '<span class="pill n">—</span>'
-      }</td>
-      <td><button class="pf-add${isHeld(state.market, e.code) ? ' on' : ''}"
-        data-hold-code="${esc(e.code)}" data-hold-mkt="${esc(state.market)}"
-        aria-pressed="${isHeld(state.market, e.code)}">${
-          isHeld(state.market, e.code) ? '✓ 보유' : '+ 보유'
-        }</button></td>
-    </tr>`
-      )
-      .join('')}</tbody>`;
+    <tbody>${tableRows || '<tr><td colspan="7" class="empty-cell">조건에 맞는 종목이 없습니다.</td></tr>'}</tbody>`;
+
+  const cards = $('all-cards');
+  if (cards) {
+    cards.innerHTML = rows.length
+      ? rows.map((e) => etfCardHtml(e, state.data)).join('')
+      : '<div class="empty">조건에 맞는 종목이 없습니다.</div>';
+  }
 }
 
 /* ---------------- 검증 · 낙폭 ---------------- */

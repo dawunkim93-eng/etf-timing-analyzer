@@ -271,10 +271,67 @@ function renderRegimeCard() {
       200일선 <b>${bench.ma200_above ? '위' : '아래'}</b> ·
       주봉 RSI <b>${num(bench.rsi, 1)}</b> ·
       1년 <b class="${cls(bench.ret_12m)}">${pct(bench.ret_12m)}</b>
-      <br><span style="font-size:.72rem;opacity:.8">
+      <br><span class="regime-note">
       판정 기준: ${bench.regime_method === 'lt20'
         ? '직전 고점 대비 20% 하락 / 직전 저점 대비 20% 상승'
         : '1년 수익률 부호'} (${esc(bench.regime_index || '')} 지수 기준)
       </span>
+    </div>`;
+}
+
+/* 테마 상대 성과 — 실제 자금 유입액이 아니라 ETF 가격 기반 상대 성과다. */
+function renderThemeFlow() {
+  const d = state.data;
+  const el = $('theme-flow');
+  if (!d || !el) return;
+  const groups = new Map();
+  for (const e of d.etfs || []) {
+    const key = e.theme || '기타';
+    const g = groups.get(key) || { theme: key, rows: [] };
+    g.rows.push(e);
+    groups.set(key, g);
+  }
+  const median = (vals) => {
+    const a = vals.filter((v) => typeof v === 'number').sort((x, y) => x - y);
+    if (!a.length) return null;
+    const m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  };
+  const list = [...groups.values()].map((g) => ({
+    theme: g.theme,
+    n: g.rows.length,
+    r1: median(g.rows.map((e) => e.ret_1m)),
+    r3: median(g.rows.map((e) => e.ret_3m)),
+    fromHigh: median(g.rows.map((e) => e.from_high_pct)),
+    signals: g.rows.filter((e) => e.signal && e.signal.raw_pass).length,
+    names: g.rows.slice(0, 3).map((e) => e.code),
+  })).filter((x) => x.r3 !== null);
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">테마 성과를 계산할 데이터가 없습니다.</div>';
+    return;
+  }
+  list.sort((a, b) => b.r3 - a.r3);
+  const maxAbs = Math.max(...list.map((x) => Math.abs(x.r3)), 1);
+  const rows = list.slice(0, 8).map((x, i) => {
+    const w = Math.max(3, Math.abs(x.r3) / maxAbs * 100);
+    return `<div class="theme-row ${i < 3 ? 'top' : ''}">
+      <div class="theme-name"><b>${esc(x.theme)}</b><span class="mute">${x.n}종목 · ${x.names.join(' ')}</span></div>
+      <div class="theme-bar"><i class="${x.r3 >= 0 ? 'pos' : 'neg'}" style="width:${w.toFixed(1)}%"></i></div>
+      <div class="theme-num ${cls(x.r1)}">${pct(x.r1)}</div>
+      <div class="theme-num ${cls(x.r3)}">${pct(x.r3)}</div>
+      <div class="theme-sig">${x.signals ? `<span class="pill p">${x.signals}</span>` : '<span class="mute">—</span>'}</div>
+    </div>`;
+  }).join('');
+  const s = staleInfo(d);
+  el.innerHTML = `
+    <div class="theme-head">
+      <span>테마</span><span></span><span>1개월</span><span>3개월</span><span>신호</span>
+    </div>
+    <div class="theme-list">${rows}</div>
+    <div class="note">
+      테마별 ETF의 <b>3개월 수익률 중위값</b> 상위 8개입니다. 실제 자금 유입액이 아니라 가격 기반 상대 성과입니다.
+      신호는 오늘 원조건(저점+10%·RSI 50 이하)을 충족한 종목 수입니다.
+      기준일 ${esc((d.etfs.find((e) => e.date) || {}).date || '—')} · 출처 ${esc(marketSource(state.market))}
+      ${s.stale ? ' · <span class="stale">데이터 오래됨</span>' : ''}
     </div>`;
 }

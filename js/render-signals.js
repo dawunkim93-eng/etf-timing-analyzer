@@ -171,14 +171,10 @@ const BUY_SORTERS = {
 const BUY_COLS = [
   { k: 'name', label: '종목' },
   { k: 'score', label: '점수' },
-  { k: 'price', label: '현재가', hide: 'hide-sm' },
+  { k: 'price', label: '현재가' },
   { k: 'low', label: '저점대비', short: '저점' },
   { k: 'rsi', label: 'RSI(14주)', short: 'RSI' },
   { k: 'high', label: '고점대비', short: '고점' },
-  { k: 'ma200', label: '200일선', hide: 'hide-md', short: '200일' },
-  { k: 'ret12', label: '1년', hide: 'hide-md' },
-  { k: 'weeks', label: '이력', hide: 'hide-md' },
-  { k: 'group', label: '구분', hide: 'hide-md' },
   { k: 'hold', label: '보유' },
 ];
 
@@ -210,14 +206,6 @@ function buyRow(e) {
     <td class="${e.rsi <= 50 ? 'pos' : ''}">${num(e.rsi, 1)}</td>
     <td class="col-high ${e.from_high_pct <= -30 ? 'pos' : ''}"
       title="52주 고점 ${fmtPrice(e.high_52w, d.currency_label)} 대비 ${pct(e.from_high_pct)}">${pct(e.from_high_pct)}</td>
-    <td class="hide-md ${cls(e.ma200_dist_pct)}">${pct(e.ma200_dist_pct)}</td>
-    <td class="hide-md ${cls(e.ret_12m)}">${pct(e.ret_12m)}</td>
-    <td class="hide-md mute">${e.history_weeks}주</td>
-    <td class="hide-md">${
-      e.signal.regime_pass
-        ? '<span class="pill p">★약세</span>'
-        : '<span class="pill r">참고</span>'
-    }</td>
     <td><button class="pf-add${held ? ' on' : ''}"
       data-hold-code="${esc(e.code)}" data-hold-mkt="${esc(state.market)}"
       aria-pressed="${held}" title="${held ? '보유 목록에서 제거' : '보유 목록에 추가'}">${
@@ -270,6 +258,31 @@ function renderBuy(etfs) {
 
   t.className = state.buySort;
   t.innerHTML = `${head}<tbody>${body.join('')}</tbody>`;
+
+  const cardFor = (e) => {
+    const g = scoreGroup(e.signal?.score);
+    const measured = g
+      ? `63일 ${pct(g.alpha_pct)} · 승률 ${num(g.win_pct, 0)}% (n=${g.n.toLocaleString()})`
+      : '';
+    return etfCardHtml(e, state.data, { showScore: true, measured });
+  };
+  const cards = $('buy-cards');
+  if (cards) {
+    const blocks = [];
+    if (regimeList.length) {
+      blocks.push(`<div class="card-group-title">★ 국면 필터 통과 <b>${regimeList.length}</b></div>`);
+      blocks.push(...regimeList.map(cardFor));
+    }
+    if (rawOnly.length) {
+      blocks.push(`<div class="card-group-title">${state.data.regime === 'bear' ? '원조건만 충족' : '참고용 · 원조건만 충족'} <b>${rawOnly.length}</b></div>`);
+      blocks.push(...rawOnly.map(cardFor));
+    }
+    cards.innerHTML = blocks.length
+      ? blocks.join('')
+      : `<div class="empty">${state.data.regime === 'bear'
+        ? '조건을 만족하는 종목이 없습니다.'
+        : '지금은 상승 국면입니다. 이 규칙은 약세 국면에서만 검증되었습니다.'}</div>`;
+  }
 
   const count = $('buy-count');
   if (count) {

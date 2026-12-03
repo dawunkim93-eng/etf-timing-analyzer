@@ -15,6 +15,7 @@ const state = {
   depth: null,
   score: null,
   fearGreed: null,
+  alerts: [],
   analog: null,
   relations: null,
   series: {},
@@ -212,6 +213,125 @@ function seedWatchlist(market) {
   saveWatchlist(state.watchlist);
 }
 
+
+/* ------------------------------------------------------------------ 알림
+ * 서버가 없으므로 푸시는 못 보낸다. 대신 접속할 때 관심·보유 종목의
+ * 상태가 지난 접속과 달라졌는지 비교해 '접속 시 알림'을 만든다.
+ * 상태 스냅샷과 알림 로그는 localStorage 에 남겨 새로고침해도 유지된다.
+ */
+const ALERT_STATE_KEY = 'etf-alert-state';
+const ALERT_LOG_KEY = 'etf-alert-log';
+const ALERT_VERSION = 1;
+const ALERT_KEEP = 50;
+
+function loadJsonStore(key, fallback) {
+  const raw = safeLocalGet(key);
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadAlertLog() {
+  const log = loadJsonStore(ALERT_LOG_KEY, { version: ALERT_VERSION, items: [] });
+  return { version: ALERT_VERSION, items: Array.isArray(log.items) ? log.items : [] };
+}
+
+function saveAlertLog(log) {
+  safeLocalSet(ALERT_LOG_KEY, JSON.stringify({ version: ALERT_VERSION, items: log.items.slice(0, ALERT_KEEP) }));
+}
+
+function loadAlertState() {
+  const st = loadJsonStore(ALERT_STATE_KEY, { version: ALERT_VERSION, markets: {} });
+  return { version: ALERT_VERSION, markets: st.markets && typeof st.markets === 'object' ? st.markets : {} };
+}
+
+function saveAlertState(st) {
+  safeLocalSet(ALERT_STATE_KEY, JSON.stringify({ version: ALERT_VERSION, markets: st.markets || {} }));
+}
+
+function checkAlerts() {
+  if (!state.data) return;
+  const market = state.market;
+  const etfs = state.data.etfs || [];
+  const byCode = new Map(etfs.map((e) => [e.code, e]));
+  const codes = [...new Set([...watchList(market), ...heldList(market)])];
+  const prev = loadAlertState();
+  const prevMarket = (prev.markets && prev.markets[market]) || {};
+  const nextMarket = {};
+  const log = loadAlertLog();
+  const now = new Date().toISOString();
+  const found = [];
+
+  const add = (e, type, text) => {
+    const date = e.date || state.data.updated_at_kst || '';
+    const id = `${market}:${e.code}:${type}:${date}`;
+    found.push({
+      id,
+      market,
+      code: e.code,
+      label: e.label || e.name || e.code,
+      type,
+      text,
+      date,
+      createdAt: now,
+    });
+  };
+
+  for (const code of codes) {
+    const e = byCode.get(code);
+    if (!e || !e.signal) continue;
+    const snap = {
+      raw: !!e.signal.raw_pass,
+      rsi: typeof e.rsi === 'number' ? e.rsi : null,
+      low: typeof e.from_low_pct === 'number' ? e.from_low_pct : null,
+      ma200: !!e.ma200_above,
+      date: e.date || '',
+    };
+    const old = prevMarket[code];
+    if (old) {
+      if (!old.raw && snap.raw) add(e, 'buy', '매수 신호에 진입했습니다.');
+      if (old.raw && !snap.raw) add(e, 'off', '매수 신호에서 벗어났습니다.');
+      if (old.rsi !== null && snap.rsi !== null && old.rsi < state.exitRsi && snap.rsi >= state.exitRsi) {
+        add(e, 'sell', `익절 기준 RSI ${state.exitRsi}를 넘었습니다 (RSI ${num(snap.rsi, 1)}).`);
+      }
+      if (old.low !== null && snap.low !== null && old.low > 10 && snap.low <= 10) {
+        add(e, 'low', '52주 저점 +10% 이내로 들어왔습니다.');
+      }
+      if (old.ma200 !== snap.ma200) {
+        add(e, 'ma200', snap.ma200 ? '200일선 위로 올라섰습니다.' : '200일선 아래로 내려갔습니다.');
+      }
+    }
+    nextMarket[code] = snap;
+  }
+
+  if (found.length) {
+    const seen = new Set(log.items.map((x) => x.id));
+    const fresh = found.filter((x) => !seen.has(x.id));
+    log.items = [...fresh, ...log.items].slice(0, ALERT_KEEP);
+    saveAlertLog(log);
+  }
+  state.alerts = log.items;
+  saveAlertState({ version: ALERT_VERSION, markets: { ...prev.markets, [market]: nextMarket } });
+}
+
+function dismissAlert(id) {
+  const log = loadAlertLog();
+  log.items = log.items.filter((x) => x.id !== id);
+  saveAlertLog(log);
+  state.alerts = log.items;
+  triggerRender();
+}
+
+function clearAlerts() {
+  saveAlertLog({ version: ALERT_VERSION, items: [] });
+  state.alerts = [];
+  triggerRender();
+}
+
 /* ------------------------------------------------------------------ 유틸 */
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) =>
@@ -314,6 +434,7 @@ async function loadMarket(market) {
   state.market = market;
   updateMarketButtons();
   seedWatchlist(market);
+  checkAlerts();
   triggerRender();
 }
 

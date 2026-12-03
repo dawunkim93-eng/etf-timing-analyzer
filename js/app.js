@@ -111,6 +111,7 @@ function renderAllViews() {
   renderMarketSummary();
   renderFearGreed();
   renderBenchmark();
+  renderThemeFlow();
   renderFearGreedSummary();
   fillThemeOptions(d.etfs || []);
   renderBuy(d.etfs || []);
@@ -262,6 +263,19 @@ document.addEventListener('click', (e) => {
     toggleHold(hold.dataset.holdMkt, hold.dataset.holdCode);
     return;
   }
+  const ad = e.target.closest('[data-alert-dismiss]');
+  if (ad) {
+    e.preventDefault();
+    dismissAlert(ad.dataset.alertDismiss);
+    return;
+  }
+  const ac = e.target.closest('[data-alert-clear]');
+  if (ac) {
+    e.preventDefault();
+    clearAlerts();
+    toast('알림을 모두 지웠습니다.');
+    return;
+  }
   const open = e.target.closest('[data-open-etf]');
   if (open) {
     // 관심종목 행(div) 안의 ↑/↓/× 버튼은 위에서 처리했다.
@@ -291,7 +305,37 @@ document.addEventListener('keydown', (e) => {
   navigate('detail', { market, code, tab: 'position' });
 });
 
+function setupVerifyFold() {
+  const verify = $('tab-verify');
+  if (!verify || verify.dataset.foldReady === '1') return;
+  const cards = [...verify.children].filter((el) => el.classList && el.classList.contains('card'));
+  const folded = cards.filter((card) => {
+    const title = (card.querySelector('.card-h') || {}).textContent || '';
+    return title.startsWith('낙폭') || title.startsWith('연도별 알파') || title.startsWith('공포지수와 매수 신호');
+  });
+  if (!folded.length) return;
+  verify.dataset.foldReady = '1';
+  const bar = document.createElement('div');
+  bar.className = 'verify-fold-bar';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'link-btn';
+  btn.id = 'verify-fold';
+  btn.setAttribute('aria-expanded', 'false');
+  bar.appendChild(btn);
+  folded[0].before(bar);
+  const apply = (open) => {
+    folded.forEach((card) => { card.hidden = !open; });
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? `낙폭·공포지수 상세 접기` : `낙폭·공포지수 상세 ${folded.length}개 펼치기`;
+    safeLocalSet('etf-verify-open', open ? '1' : '0');
+  };
+  btn.addEventListener('click', () => apply(btn.getAttribute('aria-expanded') !== 'true'));
+  apply(safeLocalGet('etf-verify-open') === '1');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  setupVerifyFold();
   document.querySelectorAll('[data-market]').forEach((b) =>
     b.addEventListener('click', () => switchMarket(b.dataset.market))
   );
@@ -299,12 +343,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (msBtn) msBtn.addEventListener('click', () => navigate('market'));
 
   const themeBtn = $('theme-btn');
+  const applyThemeMeta = () => {
+    const dark = document.body.classList.contains('dark');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0f141c' : '#eef1f5');
+    if (themeBtn) themeBtn.textContent = dark ? '☀️' : '🌙';
+  };
   if (themeBtn) {
     themeBtn.addEventListener('click', () => {
       document.body.classList.toggle('dark');
       safeLocalSet('etf-theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+      applyThemeMeta();
     });
     if (safeLocalGet('etf-theme') === 'dark') document.body.classList.add('dark');
+    applyThemeMeta();
   }
 
   // 검색 — 한글 IME 조합 중에는 필터링하지 않는다.

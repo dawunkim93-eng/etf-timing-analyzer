@@ -60,6 +60,7 @@ function renderHome() {
       </div>`;
   }
 
+  renderHomeAlerts();
   renderHomeWatchlist(etfs, d);
   renderHomeSignals(etfs, d);
   renderHomeSell(etfs, d);
@@ -123,7 +124,7 @@ function renderHomeSignals(etfs, d) {
   const picks = etfs
     .filter((e) => e.signal && e.signal.raw_pass)
     .sort((a, b) => (b.signal.score || 0) - (a.signal.score || 0) || (a.from_low_pct ?? 999) - (b.from_low_pct ?? 999))
-    .slice(0, 6);
+    .slice(0, 3);
   el.innerHTML = `
     <div class="section-head">
       <div>
@@ -155,7 +156,7 @@ function renderHomeSell(etfs, d) {
     .filter(Boolean)
     .map((e) => ({ e, rsi: e.rsi ?? 0 }))
     .sort((a, b) => b.rsi - a.rsi)
-    .slice(0, 5);
+    .slice(0, 3);
   el.innerHTML = `
     <div class="section-head">
       <div>
@@ -176,4 +177,38 @@ function renderHomeSell(etfs, d) {
         </button>`;
       }).join('') : '<div class="empty">보유종목이 없습니다.<br><button class="link-btn" data-goto="explore">전체 목록에서 + 보유</button></div>'}
     </div>`;
+}
+
+function renderHomeAlerts() {
+  const el = $('home-alerts');
+  if (!el) return;
+  const market = state.market;
+  const items = (state.alerts || []).filter((a) => a.market === market).slice(0, 3);
+  if (!items.length) {
+    el.hidden = true;
+    el.innerHTML = '';
+    return;
+  }
+  el.hidden = false;
+  const typeLabel = { buy: '매수', sell: '익절', low: '저점', ma200: '추세', off: '해제' };
+  el.innerHTML = `
+    <div class="section-head">
+      <div>
+        <h2>접속 시 알림 <span class="pill r">${items.length}</span></h2>
+        <p>지난 접속과 비교해 관심·보유 종목의 상태가 달라졌습니다.</p>
+      </div>
+      <button class="link-btn" data-alert-clear>모두 지우기</button>
+    </div>
+    <div class="alert-list">
+      ${items.map((a) => `<div class="alert-row ${esc(a.type)}">
+        <button class="alert-main" data-open-etf="${esc(a.market)}:${esc(a.code)}">
+          <span class="alert-code">${esc(a.code)}</span>
+          <span class="alert-label">${esc(a.label)}</span>
+          <span class="alert-text">${esc(a.text)}</span>
+          <span class="alert-date">${esc(a.date || '')}</span>
+        </button>
+        <button class="icon-btn" title="알림 지우기" data-alert-dismiss="${esc(a.id)}">×</button>
+      </div>`).join('')}
+    </div>
+    <div class="note">접속할 때만 확인합니다. 서버 푸시 알림이 아니며, 브라우저를 닫아 두면 오지 않습니다.</div>`;
 }

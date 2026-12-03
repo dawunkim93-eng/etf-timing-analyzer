@@ -3,16 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#f7f7f5">
+<meta name="theme-color" content="#eef1f5">
 <meta name="description" content="미국·한국 주요 ETF 타이밍 분석 — 52주 최저가 대비 위치, RSI, 시장 국면, 닮은 과거 통계를 한 화면에">
 <title>ETF 타이밍 분석</title>
 <link rel="canonical" href="https://dawunkim93-eng.github.io/etf-timing-analyzer/">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script>
+  (function () {
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+    document.head.appendChild(l);
+  })();
+</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="ETF 타이밍 분석">
 <meta property="og:description" content="52주 저점 대비 위치, 주봉 RSI, 시장 국면, 종목별 닮은 과거 통계를 한 화면에.">
 <meta property="og:url" content="https://dawunkim93-eng.github.io/etf-timing-analyzer/">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="styles.css?v=23504102">
+<link rel="stylesheet" href="styles.css?v=c2ff6d33">
 </head>
 <body>
 
@@ -39,6 +48,7 @@
   <!-- ---------- 한눈에 ---------- -->
   <section class="view" id="view-home">
     <div id="home-hero" class="home-hero"></div>
+    <div id="home-alerts" class="home-section" hidden></div>
     <div id="home-watchlist" class="home-section"></div>
     <div id="home-signals" class="home-section"></div>
     <div id="home-sell" class="home-section"></div>
@@ -79,7 +89,8 @@
         </select>
         <span class="count" id="buy-count"></span>
       </div>
-      <div class="table-wrap buy-table"><table id="buy-table"></table></div>
+      <div class="table-wrap buy-table desktop-only"><table id="buy-table"></table></div>
+      <div id="buy-cards" class="etf-card-list mobile-only"></div>
       <div class="note" id="buy-note">
         <b>점수 0~7</b> = 낙폭 점수(0~4) + RSI 점수(0~3).
         10년 신호 27,132건을 전/후반으로 나눠 <b>전반에서 기준을 도출하고 후반에서 검증</b>했습니다.
@@ -204,7 +215,8 @@
 
   <div class="card">
     <div class="card-h">전 종목</div>
-    <div class="card-b table-wrap"><table id="all-table"></table></div>
+    <div class="card-b table-wrap desktop-only"><table id="all-table"></table></div>
+    <div id="all-cards" class="etf-card-list mobile-only"></div>
   </div>
 </section>
 
@@ -232,6 +244,11 @@
   <div class="card">
     <div class="card-h">벤치마크 지표</div>
     <div class="card-b" id="bench-body"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">테마 상대 성과</div>
+    <div class="card-b" id="theme-flow"></div>
   </div>
 
   <div class="card">
@@ -445,15 +462,16 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="js/core.js?v=7c8045da"></script>
+<script src="js/core.js?v=b0f72ae5"></script>
+<script src="js/ui.js?v=4ccb36ce"></script>
 <script src="js/charts.js?v=ccd6149e"></script>
-<script src="js/render-market.js?v=4df82725"></script>
-<script src="js/render-signals.js?v=4e2adc1d"></script>
-<script src="js/render-explore.js?v=1fee98fa"></script>
+<script src="js/render-market.js?v=4e09f7cc"></script>
+<script src="js/render-signals.js?v=cc83640d"></script>
+<script src="js/render-explore.js?v=11055075"></script>
 <script src="js/render-verify.js?v=4b5e32f0"></script>
 <script src="js/render-guide.js?v=37714fa5"></script>
-<script src="js/home.js?v=66985b58"></script>
-<script src="js/detail.js?v=b988a937"></script>
-<script src="js/app.js?v=19ceb890"></script>
+<script src="js/home.js?v=1a456c0c"></script>
+<script src="js/detail.js?v=7970dc9b"></script>
+<script src="js/app.js?v=ec710962"></script>
 </body>
 </html>

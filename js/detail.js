@@ -72,11 +72,8 @@ function renderDetail() {
 
     <div class="detail-summary">
       ${statCard('52주 위치', pos === null ? '—' : `${pos.toFixed(0)}<small>/100</small>`, '저점 0 · 고점 100')}
+      ${statCard('주봉 RSI', `<span class="${e.rsi <= 50 ? 'pos' : ''}">${num(e.rsi, 1)}</span>`, '50 이하가 매수 조건')}
       ${statCard('저점 대비', `<span class="${e.from_low_pct !== null && e.from_low_pct <= 10 ? 'pos' : ''}">${pct(e.from_low_pct)}</span>`, '10% 이내가 신호')}
-      ${statCard('고점 대비', `<span class="${cls(e.from_high_pct)}">${pct(e.from_high_pct)}</span>`, e.signal ? esc(e.signal.depth_label || '') : '')}
-      ${statCard('200일선', e.ma200_above ? '위' : '아래', e.ma200_dist_pct === null ? '' : `이격 ${pct(e.ma200_dist_pct)}`, e.ma200_above ? 'pos' : 'neg')}
-      ${statCard('1년 수익률', `<span class="${cls(e.ret_12m)}">${pct(e.ret_12m)}</span>`, '')}
-      ${statCard('매수 점수', e.signal && e.signal.score !== null ? `${e.signal.score}<small>/7</small>` : '—', '신호일 때만 계산', '')}
     </div>
     ${positionGauge(pos)}
 
@@ -131,12 +128,21 @@ function detailPosition(e, d) {
         <div class="spark-big ${cls(changePct(e))}">${sparklineSvg(e.spark, { w: 320, h: 72 })}</div>
         <div class="metric-grid">
           ${statCard('현재가', fmtPrice(e.price, d.currency_label), '')}
-          ${statCard('MA50', fmtPrice(e.ma50, d.currency_label), '')}
-          ${statCard('MA200', fmtPrice(e.ma200, d.currency_label), '')}
-          ${statCard('1개월', `<span class="${cls(e.ret_1m)}">${pct(e.ret_1m)}</span>`, '')}
-          ${statCard('3개월', `<span class="${cls(e.ret_3m)}">${pct(e.ret_3m)}</span>`, '')}
-          ${statCard('6개월', `<span class="${cls(e.ret_6m)}">${pct(e.ret_6m)}</span>`, '')}
+          ${statCard('200일선', e.ma200_above ? '위' : '아래', e.ma200_dist_pct === null ? '' : `이격 ${pct(e.ma200_dist_pct)}`, e.ma200_above ? 'pos' : 'neg')}
+          ${statCard('1년 수익률', `<span class="${cls(e.ret_12m)}">${pct(e.ret_12m)}</span>`, '')}
+          ${statCard('매수 점수', e.signal && e.signal.score !== null ? `${e.signal.score}<small>/7</small>` : '—', '신호일 때만 계산', '')}
         </div>
+        <details class="more-metrics">
+          <summary>지표 더 보기</summary>
+          <div class="metric-grid">
+            ${statCard('고점 대비', `<span class="${cls(e.from_high_pct)}">${pct(e.from_high_pct)}</span>`, e.signal ? esc(e.signal.depth_label || '') : '')}
+            ${statCard('MA50', fmtPrice(e.ma50, d.currency_label), '')}
+            ${statCard('MA200', fmtPrice(e.ma200, d.currency_label), '')}
+            ${statCard('1개월', `<span class="${cls(e.ret_1m)}">${pct(e.ret_1m)}</span>`, '')}
+            ${statCard('3개월', `<span class="${cls(e.ret_3m)}">${pct(e.ret_3m)}</span>`, '')}
+            ${statCard('6개월', `<span class="${cls(e.ret_6m)}">${pct(e.ret_6m)}</span>`, '')}
+          </div>
+        </details>
       </div>
     </div>`;
 }
