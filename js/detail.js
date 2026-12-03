@@ -396,18 +396,20 @@ function detailChart(e, d) {
   const s = seriesFor(market, e.code);
   if (!s) return '<div class="empty">이 종목의 주봉 시계열이 없습니다.</div>';
   const lv = levelsFor(market, e.code);
+  const ranges = [[52, '1년'], [156, '3년'], [260, '5년'], [520, '10년']];
+  const range = ranges.some(([v]) => v === state.detail.chartRange) ? state.detail.chartRange : 260;
   return `
     <div class="card">
-      <div class="card-h">주봉 차트 · 10년</div>
+      <div class="card-h">주봉 차트</div>
       <div class="card-b">
-        ${priceChartSvg(s, { weeks: 520, levels: lv })}
-        <div class="note">시가는 10년 캐시에 없어 그리지 않습니다. 종가·주중 고저·이동평균만 표시합니다.
+        <div class="seg chart-range" role="tablist" aria-label="차트 기간">
+          ${ranges.map(([v, label]) => `<button data-chart-range="${v}" class="${range === v ? 'on' : ''}" role="tab" aria-selected="${range === v}">${label}</button>`).join('')}
+        </div>
+        ${priceChartSvg(s, { weeks: range, levels: lv })}
+        <div class="note">시가는 10년 캐시에 없어 그리지 않습니다. 종가·주중 고저·이동평균을 표시합니다.
+          ${lv ? '가까운 지지 2개·저항 2개를 선과 가격 라벨로 표시합니다.' : ''}
           기준일 ${esc(s.as_of || '—')}.</div>
       </div>
-    </div>
-    <div class="card">
-      <div class="card-h">최근 2년</div>
-      <div class="card-b">${priceChartSvg(s, { weeks: 104, levels: lv })}</div>
     </div>`;
 }
 

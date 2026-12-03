@@ -1628,3 +1628,47 @@ body.dark .level-row.current .level-price,body.dark .level-row.current .level-di
   .level-refs{font-size:12px}
   .position-row{grid-template-columns:40px minmax(0,1fr) 54px;gap:8px}
 }
+
+/* ================================================================
+   차트 가시성 — 실제 카드 폭에 맞춘 viewBox, 고저 밴드, 레벨 라벨
+   ================================================================ */
+:root{
+  --chart-grid:#dfe4ea;
+  --chart-close:#172233;
+  --chart-ma50:#9a7312;
+  --chart-ma200:#1f7a4d;
+  --chart-band:rgba(23,34,51,.10);
+  --chart-support:#1f7a4d;
+  --chart-resist:#c2412d;
+}
+body.dark{
+  --chart-grid:#2f3947;
+  --chart-close:#f2f4f6;
+  --chart-ma50:#e0c684;
+  --chart-ma200:#77b98a;
+  --chart-band:rgba(208,176,106,.14);
+  --chart-support:#77b98a;
+  --chart-resist:#e28573;
+}
+.chart-range{margin:0 0 14px}
+.chart-range button{min-width:0;flex:1 1 0;padding:9px 6px;font-size:13px}
+.price-chart{width:100%;height:auto;display:block;overflow:visible}
+.chart-grid{stroke:var(--chart-grid);stroke-width:1}
+.chart-label{fill:var(--ink3);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.chart-level-label,.chart-last-label{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.chart-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink3);margin-top:10px}
+.chart-legend span{display:inline-flex;align-items:center;gap:5px}
+.chart-legend i{display:inline-block;width:16px;height:2px;border-radius:2px;background:currentColor;vertical-align:middle}
+.chart-legend .lg-close{background:var(--chart-close);height:3px}
+.chart-legend .lg-ma50{background:var(--chart-ma50)}
+.chart-legend .lg-ma200{background:var(--chart-ma200)}
+.chart-legend .lg-band{background:var(--chart-band);height:8px;border-radius:3px}
+.chart-legend .lg-support{background:var(--chart-support)}
+.chart-legend .lg-resist{background:var(--chart-resist)}
+@media (max-width:640px){
+  .chart-range button{font-size:13px;padding:8px 4px}
+}
+
+@media (max-width:640px){
+  .detail-actions .chip{font-size:13px;padding:8px 11px}
+}

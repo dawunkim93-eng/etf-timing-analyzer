@@ -27,7 +27,7 @@ const state = {
   exitRsi: 60,
   stopPct: 15,
   filters: { cat: '', sort: 'signal', state: '', depth: '', depthAll: '', search: '', theme: '' },
-  detail: { market: 'us', code: '', tab: 'position', analogMode: 'state', chartWindow: 26 },
+  detail: { market: 'us', code: '', tab: 'position', analogMode: 'state', chartWindow: 26, chartRange: 260 },
   previousDetail: null,
 };
 

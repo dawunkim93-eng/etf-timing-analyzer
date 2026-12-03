@@ -138,6 +138,7 @@ async function openDetail(market, code, tab = 'position') {
     tab,
     analogMode: same ? (state.detail.analogMode || 'state') : 'state',
     chartWindow: same ? (state.detail.chartWindow || 26) : 26,
+    chartRange: same ? (state.detail.chartRange || 260) : 260,
   };
   showView('detail');
   if (market !== state.market) {
@@ -241,6 +242,14 @@ document.addEventListener('click', (e) => {
   if (cw) {
     e.preventDefault();
     state.detail.chartWindow = Number(cw.dataset.chartWindow) === 52 ? 52 : 26;
+    renderDetail();
+    return;
+  }
+  const cr = e.target.closest('[data-chart-range]');
+  if (cr) {
+    e.preventDefault();
+    const v = Number(cr.dataset.chartRange);
+    state.detail.chartRange = [52, 156, 260, 520].includes(v) ? v : 260;
     renderDetail();
     return;
   }
@@ -492,6 +501,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   state.watchlist = loadWatchlist();
 
   window.addEventListener('hashchange', applyRoute);
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (currentView() === 'detail') renderDetail();
+    }, 150);
+  });
   if (!location.hash) {
     history.replaceState(null, '', routeHash('home', { market: 'us' }));
   }
