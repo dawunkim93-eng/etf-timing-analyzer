@@ -41,9 +41,9 @@ function renderHoldings() {
     if (!e) {
       return `<div class="sig">
         <div class="sig-top">
-          <span class="sig-code">${esc(code)}</span>
           <span class="sig-name">시세를 찾을 수 없는 종목</span>
         </div>
+        <div class="sig-meta">${esc(code)}</div>
         <div class="sig-warn">이 종목의 시세 데이터가 없습니다. 유니버스에서 제외되었을 수 있습니다.
           아래 '제거' 로 정리하세요.</div>
         <div class="sig-foot">
@@ -87,16 +87,11 @@ function renderHoldings() {
 
     return `<div class="sig clickable" data-open-etf="${esc(state.market)}:${esc(e.code)}" role="link" tabindex="0">
       <div class="sig-top">
-        <span class="sig-code">${esc(e.code)}</span>
         <span class="sig-name">${esc(e.label || e.name)}</span>
         ${status}
       </div>
-      ${officialLine(e)}
-      <div class="sig-tags" style="margin-top:6px">
-        <span class="tag cat">${esc(e.category)}</span>
-        <span class="tag theme">${esc(e.theme)}</span>
-        ${lowTag}
-      </div>
+      <div class="sig-meta">${esc(e.code)} · ${esc(e.category)} · ${esc(e.theme)}</div>
+      ${lowTag ? `<div class="sig-tags" style="margin-top:6px">${lowTag}</div>` : ''}
       <div class="sig-metrics" style="margin-top:9px">
         <div class="metric">
           <div class="k">현재가</div>
@@ -133,14 +128,6 @@ function renderHoldings() {
 }
 
 
-/* 실명칭(발행사 포함) — 카드 제목(한국어 라벨) 아래 2번째 줄로 보여준다.
-   표에서는 길어서 못 쓰지만 카드에는 여유가 있다.
-   카드는 항상 한국어 라벨을 제목으로 쓰고, 실명칭은 보조로 붙인다. */
-const officialLine = (e) =>
-  e.official_name && e.official_name !== (e.label || e.name)
-    ? `<span class="sig-sub">${esc(e.official_name)}</span>`
-    : '';
-
 /* ---------------- 매수 (점수표) ---------------- */
 // 점수 그룹의 과거 실측값 — data/score.json 의 groups
 function scoreGroup(score) {
@@ -169,7 +156,7 @@ const BUY_SORTERS = {
 // hide-sm: 폰(<=640)에서 숨김 · hide-md: 태블릿 이하(<=1023)에서 숨김
 // short: 폰에서만 쓰는 축약 헤더 (전체 라벨은 폭이 모자라 잘린다)
 const BUY_COLS = [
-  { k: 'name', label: '종목' },
+  { k: 'name', label: '종목명' },
   { k: 'score', label: '점수' },
   { k: 'price', label: '현재가' },
   { k: 'low', label: '저점대비', short: '저점' },
@@ -199,7 +186,7 @@ function buyRow(e) {
   const measuredShort = g ? `<span class="sc-sub sc-short">${pct(g.alpha_pct)}</span>` : '';
 
   return `<tr class="etf-row" data-open-etf="${esc(state.market)}:${esc(e.code)}">
-    <td class="nm" title="${esc(e.label || e.name)}${e.official_name && e.official_name !== (e.label || e.name) ? ' · ' + esc(e.official_name) : ''}"><span class="c">${esc(e.code)}</span><span class="mute">${esc(e.label || e.name)}</span>${badges.join('')}</td>
+    <td class="nm" title="${esc(e.label || e.name)}${e.official_name && e.official_name !== (e.label || e.name) ? ' · ' + esc(e.official_name) : ''}">${etfIdentityHtml(e)}${badges.length ? `<span class="name-badges">${badges.join('')}</span>` : ''}</td>
     <td class="sc ${sc == null ? '' : scoreTier(sc)}"><span class="scv ${sc == null ? '' : scoreTier(sc)}">${sc == null ? '—' : sc}</span>${bar}${measured}${measuredShort}</td>
     <td class="hide-sm">${fmtPrice(e.price, d.currency_label)}</td>
     <td class="${e.from_low_pct <= 10 ? 'pos' : ''}">${pct(e.from_low_pct)}</td>
@@ -335,11 +322,10 @@ function renderSell(etfs) {
 
       return `<div class="sig clickable" data-open-etf="${esc(state.market)}:${esc(e.code)}" role="link" tabindex="0">
         <div class="sig-top">
-          <span class="sig-code">${esc(e.code)}</span>
           <span class="sig-name">${esc(e.label || e.name)}</span>
           ${statusPill}
         </div>
-        ${officialLine(e)}
+        <div class="sig-meta">${esc(e.code)} · ${esc(e.category)} · ${esc(e.theme)}</div>
         <div class="sig-metrics">
           <div class="metric">
             <div class="k">현재가</div>

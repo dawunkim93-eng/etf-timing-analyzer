@@ -92,9 +92,7 @@ function renderAll(etfs) {
   $('all-table').className = `mkt-${state.market}`;
   const tableRows = rows.map((e) => `<tr class="etf-row" data-open-etf="${esc(state.market)}:${esc(e.code)}">
     <td class="name-cell" title="${esc(e.official_name || e.label || e.name)}">
-      <span class="c">${esc(e.code)}</span>
-      <span class="mute">${esc(e.label || e.name)}</span>
-      <span class="row-sub">${esc(e.category)} · ${esc(e.theme)}</span>
+      ${etfIdentityHtml(e)}
     </td>
     <td>${fmtPrice(e.price, state.data.currency_label)}</td>
     <td class="${e.from_low_pct <= 10 ? 'pos' : ''}">${pct(e.from_low_pct)}</td>
@@ -110,7 +108,7 @@ function renderAll(etfs) {
 
   $('all-table').innerHTML = `
     <thead><tr>
-      <th>종목</th><th>현재가</th><th>저점대비</th><th>RSI</th><th>고점대비</th><th>상태</th><th>보유</th>
+      <th>종목명</th><th>현재가</th><th>저점대비</th><th>RSI</th><th>고점대비</th><th>상태</th><th>보유</th>
     </tr></thead>
     <tbody>${tableRows || '<tr><td colspan="7" class="empty-cell">조건에 맞는 종목이 없습니다.</td></tr>'}</tbody>`;
 

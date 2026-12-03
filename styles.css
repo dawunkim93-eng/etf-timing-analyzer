@@ -1503,3 +1503,51 @@ body.dark{
   .sig .metric .v{font-size:16px}
   .sig .gauge-label{min-width:100px;font-size:12px}
 }
+
+/* ================================================================
+   종목명 우선 — 티커는 이름 아래 작은 메타로
+   ================================================================ */
+.etf-name{display:block;font-size:15px;font-weight:800;color:var(--ink);line-height:1.35;white-space:normal;word-break:keep-all}
+.etf-meta{display:block;font-size:12px;font-weight:600;color:var(--ink3);line-height:1.4;margin-top:2px;white-space:normal;word-break:keep-all}
+.buy-table td.nm .etf-name{font-size:15px;font-weight:800;color:var(--ink)}
+.buy-table td.nm .etf-meta{font-size:12px;font-weight:600;color:var(--ink3)}
+.name-badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.etf-card-name{display:block;font-size:17px;font-weight:900;color:var(--ink);line-height:1.3;white-space:normal;word-break:keep-all}
+.etf-card-meta{display:block;font-size:12px;font-weight:600;color:var(--ink3);line-height:1.4;margin-top:2px;white-space:normal;word-break:keep-all}
+.sig-name{font-size:17px;font-weight:900;color:var(--ink);letter-spacing:-.02em}
+.sig-meta{font-size:12px;font-weight:600;color:var(--ink3);line-height:1.4;margin-top:2px}
+.sig-code{font-size:12px;font-weight:600;color:var(--ink3)}
+.wl-name{font-size:15px;font-weight:800;color:var(--ink);line-height:1.35;white-space:normal}
+.wl-meta{font-size:12px;font-weight:600;color:var(--ink3)!important;line-height:1.35;margin-top:1px;white-space:normal}
+.mini-name{font-size:15px;font-weight:800;color:var(--ink);line-height:1.35}
+.mini-meta{font-size:12px;font-weight:600;color:var(--ink3)!important;line-height:1.35;margin-top:1px}
+.alert-label{font-size:14px;font-weight:800;color:var(--ink)}
+.alert-code{font-size:12px;font-weight:600;color:var(--ink3)}
+.alert-main{grid-template-columns:minmax(110px,1.1fr) auto minmax(0,2fr) auto}
+.peer-name{font-size:15px;font-weight:800;color:var(--ink)}
+.peer-code{font-size:12px;font-weight:600;color:var(--ink3)!important}
+.detail-meta{font-size:12px;font-weight:600;color:var(--ink3);line-height:1.45;margin-top:4px}
+.detail-official{font-size:13px;color:var(--ink3);line-height:1.45;margin-top:2px}
+
+@media (max-width:640px){
+  .etf-card-name{font-size:17px}
+  .etf-card-meta{font-size:12px}
+  .sig-name{font-size:17px}
+  .wl-name{font-size:15px}
+  .alert-main{grid-template-columns:minmax(0,1fr) auto auto}
+  .alert-label{grid-column:1;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .alert-code{grid-column:2;grid-row:1;justify-self:start}
+  .alert-date{grid-column:3;grid-row:1}
+  .alert-text{grid-column:1/-1;grid-row:2}
+}
+
+/* 긴 종목명 줄바꿈 — 한국어 긴 이름도 카드 밖으로 넘지 않게 */
+.etf-name,.etf-meta,.etf-card-name,.etf-card-meta,
+.sig-name,.sig-meta,.sig-code,
+.wl-name,.wl-meta,.mini-name,.mini-meta,
+.peer-name,.peer-code,.alert-label{
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.sig-name,.etf-card-name,.wl-name,.mini-name,.peer-name{min-width:0}

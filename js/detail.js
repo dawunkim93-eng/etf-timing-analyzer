@@ -42,6 +42,7 @@ function renderDetail() {
   const ch = changePct(e);
   const watched = isWatched(market, e.code);
   const held = isHeld(market, e.code);
+  const official = e.official_name && e.official_name !== (e.label || e.name) ? e.official_name : '';
   const tabs = [
     ['position', '위치'],
     ['analog', '닮은 과거'],
@@ -54,9 +55,9 @@ function renderDetail() {
     <div class="detail-top">
       <button class="icon-btn back" data-detail-back title="뒤로">←</button>
       <div class="detail-id">
-        <div class="detail-code">${esc(e.code)} <span class="mute">${esc(e.category)} · ${esc(e.theme)}</span></div>
         <h1>${esc(e.label || e.name)}</h1>
-        <div class="mute">${esc(e.official_name || e.name)}</div>
+        <div class="detail-meta">${esc(e.code)} · ${esc(e.category)} · ${esc(e.theme)}</div>
+        ${official ? `<div class="detail-official">${esc(official)}</div>` : ''}
       </div>
       <div class="detail-price">
         <b>${fmtPrice(e.price, d.currency_label)}</b>
@@ -230,7 +231,7 @@ function detailRelations(e, d) {
       <div class="card-b">
         <div class="peer-list">
           ${rec.peers.map((p) => `<button class="peer-row" data-open-etf="${esc(market)}:${esc(p.code)}">
-            <span class="peer-id"><b>${esc(p.code)}</b><span class="mute">${esc(p.label)}</span></span>
+            <span class="peer-id"><b class="peer-name">${esc(p.label)}</b><span class="peer-code">${esc(p.code)}</span></span>
             <span class="peer-tags"><span class="tag">${esc(p.category)}</span><span class="tag theme">${esc(p.theme)}</span></span>
             <span class="peer-corr">${num(p.corr, 3)}</span>
           </button>`).join('')}

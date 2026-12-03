@@ -1,6 +1,20 @@
 /* 공통 UI 조각 — 배지·ETF 카드. 화면마다 다른 크기를 만들지 않는다. */
 'use strict';
 
+
+/* 종목명 우선 표기 — 목록·표·카드에서 공통으로 쓴다.
+ * 티커는 이름 아래 작은 회색 메타로 내린다. */
+function etfIdentityHtml(e, opts = {}) {
+  const name = e.label || e.name || e.code;
+  const bits = [e.code];
+  if (opts.meta !== false) {
+    if (e.category) bits.push(e.category);
+    if (e.theme) bits.push(e.theme);
+  }
+  return `<span class="etf-name">${esc(name)}</span>` +
+    `<span class="etf-meta">${esc(bits.join(' · '))}</span>`;
+}
+
 function signalPill(e) {
   if (!e.signal) return '<span class="pill n">—</span>';
   if (e.signal.regime_pass) return '<span class="pill p">★ 약세 국면</span>';
@@ -28,9 +42,8 @@ function etfCardHtml(e, d, opts = {}) {
   return `<article class="etf-card" data-open-etf="${esc(market)}:${esc(e.code)}" role="link" tabindex="0">
     <div class="etf-card-top">
       <div class="etf-card-id">
-        <b class="etf-card-code">${esc(e.code)}</b>
         <span class="etf-card-name">${esc(e.label || e.name)}</span>
-        <span class="etf-card-sub">${esc(e.category)} · ${esc(e.theme)}</span>
+        <span class="etf-card-meta">${esc(e.code)} · ${esc(e.category)} · ${esc(e.theme)}</span>
       </div>
       <div class="etf-card-price">
         <b>${fmtPrice(e.price, d.currency_label)}</b>

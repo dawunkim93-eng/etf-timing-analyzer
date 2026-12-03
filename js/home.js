@@ -76,7 +76,7 @@ function renderHomeWatchlist(etfs, d) {
     const e = byCode.get(code);
     if (!e) {
       return `<div class="wl-row missing">
-        <div class="wl-id"><b>${esc(code)}</b><span class="mute">시세 없음</span></div>
+        <div class="wl-id"><b class="wl-name">알 수 없는 종목</b><span class="wl-meta">${esc(code)} · 시세 없음</span></div>
         <button class="link-btn" data-watch-remove="${esc(code)}" data-watch-mkt="${esc(market)}">삭제</button>
       </div>`;
     }
@@ -84,8 +84,8 @@ function renderHomeWatchlist(etfs, d) {
     const pos = positionScore(e);
     return `<div class="wl-row" data-open-etf="${esc(market)}:${esc(code)}" role="link" tabindex="0">
       <div class="wl-id">
-        <b>${esc(e.code)}</b>
-        <span class="mute">${esc(e.label || e.name)}</span>
+        <b class="wl-name">${esc(e.label || e.name)}</b>
+        <span class="wl-meta">${esc(e.code)} · ${esc(e.category)}</span>
       </div>
       <div class="wl-price">
         <b>${fmtPrice(e.price, d.currency_label)}</b>
@@ -137,7 +137,7 @@ function renderHomeSignals(etfs, d) {
       ${picks.length ? picks.map((e) => {
         const ch = changePct(e);
         return `<button class="mini-row" data-open-etf="${esc(state.market)}:${esc(e.code)}">
-          <span class="mini-id"><b>${esc(e.code)}</b><span class="mute">${esc(e.label || e.name)}</span></span>
+          <span class="mini-id"><b class="mini-name">${esc(e.label || e.name)}</b><span class="mini-meta">${esc(e.code)}</span></span>
           <span class="mini-score">${e.signal.score ?? '—'}점</span>
           <span class="mini-price">${fmtPrice(e.price, d.currency_label)} <em class="${cls(ch)}">${pct(ch, 2)}</em></span>
           <span class="mini-rsi">RSI ${num(e.rsi, 0)}</span>
@@ -170,7 +170,7 @@ function renderHomeSell(etfs, d) {
         const hot = rsi >= state.exitRsi;
         const near = rsi >= state.exitRsi - 10 && rsi < state.exitRsi;
         return `<button class="mini-row" data-open-etf="${esc(market)}:${esc(e.code)}">
-          <span class="mini-id"><b>${esc(e.code)}</b><span class="mute">${esc(e.label || e.name)}</span></span>
+          <span class="mini-id"><b class="mini-name">${esc(e.label || e.name)}</b><span class="mini-meta">${esc(e.code)}</span></span>
           <span class="mini-score">${hot ? '<span class="pill r">익절 도달</span>' : near ? '<span class="pill r">임박</span>' : '<span class="pill n">보유</span>'}</span>
           <span class="mini-rsi">RSI ${num(rsi, 1)}</span>
           <span class="mini-price">${fmtPrice(e.price, d.currency_label)}</span>
@@ -202,8 +202,8 @@ function renderHomeAlerts() {
     <div class="alert-list">
       ${items.map((a) => `<div class="alert-row ${esc(a.type)}">
         <button class="alert-main" data-open-etf="${esc(a.market)}:${esc(a.code)}">
-          <span class="alert-code">${esc(a.code)}</span>
           <span class="alert-label">${esc(a.label)}</span>
+          <span class="alert-code">${esc(a.code)}</span>
           <span class="alert-text">${esc(a.text)}</span>
           <span class="alert-date">${esc(a.date || '')}</span>
         </button>
